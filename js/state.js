@@ -8,6 +8,7 @@ export const st = {
   idx: 0,         // selected hour index
   sel: null,      // selected station index
   mode: store.get('mode', 'all'), // cloud layer toggle
+  labels: store.get('labels', false), // full station plots on the map (off = dots only)
   obs: {},        // real METAR/TAF by ICAO id
   obsTried: false,
   obsOK: undefined,

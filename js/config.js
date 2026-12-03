@@ -23,10 +23,11 @@ export const WIND_LEVELS = [925, 850, 700, 500, 300];
 export const SURFACE_VARS = ['temperature_2m', 'dew_point_2m', 'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m',
   'visibility', 'weather_code', 'cape', 'precipitation', 'freezing_level_height'];
 // Variables requested for each cloud-grid point.
-export const GRID_VARS = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'weather_code'];
+export const GRID_VARS = ['cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'weather_code'];
 
 // Cloud grid over Israel (degrees). End values are slightly past the last point on purpose.
-export const GRID = { lat0: 29.4, lat1: 33.46, lon0: 34.15, lon1: 35.95, step: 0.25 };
+// Starts over the sea (33.9°E) so clouds coming in from the west are visible.
+export const GRID = { lat0: 29.4, lat1: 33.46, lon0: 33.9, lon1: 35.95, step: 0.25 };
 
 export const API = {
   forecast: 'https://api.open-meteo.com/v1/forecast',
@@ -43,13 +44,12 @@ export const PLAY_MS = 900;               // animation step
 
 export const MAP = {
   bounds: [[29.35, 33.95], [33.45, 36.05]],
-  tiles: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-  attribution: '© OpenStreetMap © CARTO',
+  // OpenStreetMap standard tiles (no key). Darkened in CSS with --map-filter.
+  tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   maxZoom: 12,
-  cloudRadiusM: 17000,
   detailZoom: 8,          // at this zoom and above, station plots show more
-  opacityAll: 0.34,       // max cloud opacity when all layers are shown
-  opacitySingle: 0.6,     // max cloud opacity when one layer is shown
+  cloudPx: 24,            // cloud image pixels per grid step (smooth field)
 };
 
 export const FT = 3.28084; // feet per metre

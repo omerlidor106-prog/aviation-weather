@@ -29,7 +29,15 @@ function select(k, quiet) {
   st.sel = k;
   store.set('selId', st.S[k].id);
   renderMarks(); renderPanel();
-  if (!quiet && innerWidth < 980) $('panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!quiet && innerWidth < 980) scrollToPanel();
+}
+
+// Scrolls so the station name sits right under the sticky time bar.
+function scrollToPanel() {
+  const h2 = $('panel').querySelector('h2'), bar = document.querySelector('.timebar');
+  if (!h2) return;
+  const top = h2.getBoundingClientRect().top + scrollY - (bar ? bar.getBoundingClientRect().height : 0) - 8;
+  scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
 }
 
 actions.setIdx = setIdx;
@@ -79,8 +87,18 @@ function refresh() { st.obsTried = false; return load(); }
 function setMode(m) {
   st.mode = m;
   store.set('mode', m);
-  document.querySelectorAll('.mapctl button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  document.querySelectorAll('.mapctl button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  document.querySelectorAll('.legend [data-for]').forEach(e => { e.hidden = e.dataset.for !== (m === 'all' ? 'all' : 'one'); });
+  $('legend-bands').dataset.m = m;
   if (st.loaded) renderBlobs();
+}
+
+function setLabels(on) {
+  st.labels = on;
+  store.set('labels', on);
+  $('labels').classList.toggle('on', on);
+  $('labels').setAttribute('aria-pressed', on);
+  renderMarks();
 }
 
 function togglePlay() {
@@ -96,8 +114,10 @@ $('next').onclick = () => setIdx(st.idx + 1);
 $('nowb').onclick = () => setIdx(0);
 $('play').onclick = togglePlay;
 $('reload').onclick = refresh;
-document.querySelectorAll('.mapctl button').forEach(b => { b.onclick = () => setMode(b.dataset.m); });
+document.querySelectorAll('.mapctl button[data-m]').forEach(b => { b.onclick = () => setMode(b.dataset.m); });
+$('labels').onclick = () => setLabels(!st.labels);
 setMode(st.mode);
+setLabels(st.labels);
 
 // Map first, so tiles appear while data loads.
 if (!initMap()) showStatus('ספריית המפה לא נטענה. בדוק חיבור לאינטרנט.');

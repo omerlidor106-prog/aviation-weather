@@ -19,7 +19,11 @@
   /* flight categories */
   --vfr:#3fcf6f;--mvfr:#4aa3ff;--ifr:#ff5a4f;--lifr:#e05bd8;--na:#55657a;
   /* clouds and map overlays */
-  --cloud:#e4ecf6;--cl-low:#e4ecf6;--cl-mid:#8fb0dc;--cl-high:#b39cf0;--ts:#ff5a4f;
+  --cloud:#e4ecf6;--cl-total:#f2f6fb;--cl-low:#e4ecf6;--cl-mid:#7fb2ff;--cl-high:#c4a6ff;--ts:#ff5a4f;
+  /* cloud bands on the map: opacity for FEW / SCT / BKN / OVC (0 to 1) */
+  --band-few:.12;--band-sct:.24;--band-bkn:.38;--band-ovc:.55;
+  /* dark look for the OpenStreetMap tiles */
+  --map-filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.35);
   /* station plots */
   --plot-bg:rgba(10,16,24,.82);--plot-line:#33465f;--plot-sel:rgba(95,211,255,.35);--wind-ink:#c9d6e6;--layer-ink:#fff;--cb-ink:#ff7a70;
   /* cloud profile */
@@ -50,16 +54,22 @@ button.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc);font
 #tlabel{font-size:18px;font-weight:500;min-width:240px}
 #tlabel small{display:block;color:var(--mut);font-size:var(--fs-small);font-weight:400}
 main{display:grid;grid-template-columns:minmax(0,1fr) var(--panel-w);gap:0}
-#mapwrap{position:relative;height:var(--map-h);border-inline-end:1px solid var(--line)}
+#mapwrap{position:relative;isolation:isolate;height:var(--map-h);border-inline-end:1px solid var(--line)}
 #map{position:absolute;inset:0;background:var(--map-bg);z-index:0}
+#map .basemap{filter:var(--map-filter)}
+#map .cloud-ov{image-rendering:auto}
 .mapctl{position:absolute;top:10px;right:10px;z-index:1000;display:flex;gap:6px;flex-wrap:wrap;direction:rtl}
 .mapctl button{min-height:34px;padding:5px 10px;font-size:var(--fs-small);background:var(--overlay)}
 .mapctl button.on{background:var(--acc)}
-.legend{position:absolute;bottom:22px;right:10px;z-index:1000;background:var(--overlay);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:var(--fs-tiny);color:var(--mut);max-width:260px}
+.legend{position:absolute;bottom:22px;right:10px;z-index:1000;background:var(--overlay);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:var(--fs-tiny);color:var(--mut);max-width:300px}
 .legend .row{display:flex;flex-wrap:wrap;gap:4px 10px;margin:2px 0}
 .legend .row.code{direction:rtl}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:4px;vertical-align:-1px}
-.legend i.c-low{background:var(--cl-low)}.legend i.c-mid{background:var(--cl-mid)}.legend i.c-high{background:var(--cl-high)}
+.legend .bt{color:var(--ink)}
+.legend .bands i{border-radius:3px;width:14px;background:var(--cl-total)}
+.legend .bands[data-m=low] i{background:var(--cl-low)}.legend .bands[data-m=mid] i{background:var(--cl-mid)}.legend .bands[data-m=high] i{background:var(--cl-high)}
+.legend .bands i.b1{opacity:var(--band-few)}.legend .bands i.b2{opacity:var(--band-sct)}.legend .bands i.b3{opacity:var(--band-bkn)}.legend .bands i.b4{opacity:var(--band-ovc)}
+.legend [hidden]{display:none}
 .legend i.c-ts{background:none;border:2px solid var(--ts)}
 #status{position:absolute;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:var(--status-bg);font-size:16px;text-align:center;padding:20px}
 #status[hidden]{display:none}
@@ -67,6 +77,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) var(--panel-w);gap:0}
 .stw{background:none;border:0}
 .st{direction:ltr;display:inline-flex;flex-direction:column;gap:1px;background:var(--plot-bg);border:1px solid var(--plot-line);border-radius:7px;padding:3px 6px 3px 5px;font:11px/1.25 var(--mono);color:var(--ink);white-space:nowrap;cursor:pointer;transform:translate(-2px,-50%)}
 .st.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--plot-sel)}
+.st-pin{width:22px;height:22px;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);cursor:pointer}
+.st-pin .dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px var(--plot-bg)}
 .st .hd{display:flex;align-items:center;gap:5px}
 .st .dot{width:9px;height:9px;border-radius:50%;flex:none}
 .st b{font-weight:600}
@@ -120,5 +132,5 @@ td.code{text-align:left}
 .none{color:var(--mut);padding:10px 0}
 footer{color:var(--mut);font-size:var(--fs-tiny);padding:12px var(--gutter) 28px;border-top:1px solid var(--line)}
 @media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}#mapwrap{border:0}#panel{max-height:none}}
-@media(max-width:640px){.ev{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#tlabel{min-width:0;font-size:16px}.legend{display:none}}
+@media(max-width:640px){.ev{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#tlabel{min-width:0;font-size:16px}.legend{bottom:18px;right:6px;padding:5px 8px}.legend .extra{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

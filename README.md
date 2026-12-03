@@ -8,7 +8,8 @@ Live site: https://omerlidor106-prog.github.io/aviation-weather/
 > briefing, METAR/TAF or the Israel Meteorological Service. Not for operational use.
 
 ## What it shows
-- Map of Israel with cloud masses (low / mid / high), thunderstorm rings and 12 station plots
+- Map of Israel with a smooth cloud-cover field in FEW/SCT/BKN/OVC bands (total, low, mid or
+  high), thunderstorm rings and 12 stations (dots, or full plots with the "שמות שדות" button)
   (flight category, wind, lowest cloud layers).
 - 48-hour time slider with play, local time (Asia/Jerusalem) and Zulu time.
 - Station panel: model METAR-style string, vertical cloud profile, facts (layers, visibility,
@@ -22,7 +23,8 @@ Live site: https://omerlidor106-prog.github.io/aviation-weather/
 - Dust: Open-Meteo Air Quality API (CAMS).
 - Real METAR/TAF: [aviationweather.gov](https://aviationweather.gov/) data API. If the browser
   blocks it, the panel shows a link instead.
-- Map: © OpenStreetMap © CARTO, drawn with Leaflet 1.9.4 (cdnjs).
+- Map: © OpenStreetMap contributors (standard tiles, darkened with a CSS filter), drawn with
+  Leaflet 1.9.4 (cdnjs).
 
 ## Project layout
 ```
