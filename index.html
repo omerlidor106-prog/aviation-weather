@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מזג אוויר לתעופה – ישראל</title>
+<meta name="description" content="סקירת מזג אוויר לתעופה בישראל מנתוני מודל: עננים, רוחות, קטגוריות טיסה ותופעות משמעותיות.">
+<meta name="theme-color" content="#0c131d">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header>
+  <h1>מזג אוויר לתעופה · ישראל</h1>
+  <div class="meta" id="meta">טוען…</div>
+  <div class="sp"></div>
+  <button id="reload" type="button">רענון עכשיו</button>
+</header>
+<div class="disc">נתוני מודל מחושבים (Open-Meteo). זו אינה תחזית רשמית ואינה תחליף לתדריך, ל-METAR/TAF או לשירות המטאורולוגי. לא לשימוש מבצעי.</div>
+
+<section class="timebar" aria-label="בחירת שעה">
+  <div id="tlabel">—</div>
+  <div class="tl">
+    <button id="prev" type="button" aria-label="שעה קודמת">◀</button>
+    <input id="slider" type="range" min="0" max="47" value="0" aria-label="שעת תחזית">
+    <button id="next" type="button" aria-label="שעה הבאה">▶</button>
+    <button id="play" type="button">הפעלה</button>
+    <button id="nowb" type="button">עכשיו</button>
+  </div>
+</section>
+
+<main>
+  <div id="mapwrap">
+    <div id="map" dir="ltr"></div>
+    <div class="mapctl" role="group" aria-label="שכבות עננים">
+      <button type="button" data-m="all">כל השכבות</button>
+      <button type="button" data-m="low">עננים נמוכים</button>
+      <button type="button" data-m="mid">בינוניים</button>
+      <button type="button" data-m="high">גבוהים</button>
+    </div>
+    <div class="legend">
+      <div class="row"><span><i class="c-vfr"></i>VFR</span><span><i class="c-mvfr"></i>MVFR</span><span><i class="c-ifr"></i>IFR</span><span><i class="c-lifr"></i>LIFR</span></div>
+      <div class="row"><span><i class="c-low"></i>נמוכים</span><span><i class="c-mid"></i>בינוניים</span><span><i class="c-high"></i>גבוהים</span><span><i class="c-ts"></i>סופת רעמים</span></div>
+      <div class="row code">FEW 1–2/8 · SCT 3–4/8 · BKN 5–7/8 · OVC 8/8</div>
+    </div>
+    <div id="status">טוען נתוני מזג אוויר…</div>
+  </div>
+  <aside id="panel" aria-live="polite"><p class="sub">בחר תחנה במפה כדי לראות פירוט.</p></aside>
+</main>
+
+<section id="events">
+  <h2>תופעות משמעותיות ב-24 השעות הקרובות</h2>
+  <div class="sub">לחיצה על שורה מעבירה למפה לשעה ולתחנה.</div>
+  <div class="chips" id="chips"></div>
+  <div id="evlist"></div>
+</section>
+
+<footer>
+  נתוני מזג אוויר: <a href="https://open-meteo.com/">Open-Meteo.com</a> (רישיון CC BY 4.0), מודל Best match. אבק: Open-Meteo Air Quality (CAMS).
+  דיווחי METAR/TAF אמיתיים, כשהדפדפן מצליח להביא אותם: <a href="https://aviationweather.gov/">aviationweather.gov</a>.
+  מפה: © OpenStreetMap © CARTO. הנתונים מתרעננים אוטומטית כל שעה.
+  גובהי עננים מחושבים מכיסוי עננים במפלסי לחץ, ולכן הם הערכה גסה. סוג הענן מוסק מגובה ומיציבות, ואינו תצפית.
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
