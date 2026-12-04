@@ -40,6 +40,8 @@ js/events.js      significant-weather list
 js/state.js       shared state
 js/util.js        small helpers (escaping, time formats, storage)
 js/main.js        start-up, time controls, auto refresh
+js/marks.js       marking mode (?marks=1): numbered badges on every part of the screen
+docs/PARTS.md     the numbered list of screen parts (Hebrew)
 ```
 Plain ES modules, no build step, no dependencies to install.
 

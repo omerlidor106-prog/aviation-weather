@@ -6,6 +6,7 @@ import { fetchForecast, fetchObs } from './data.js';
 import { initMap, hasMap, buildMap, renderBlobs, renderMarks } from './map.js';
 import { renderPanel } from './panel.js';
 import { renderEvents } from './events.js';
+import { marksRequested, initMarks } from './marks.js';
 
 function showStatus(m) { const s = $('status'); s.textContent = m; s.hidden = false; }
 function hideStatus() { $('status').hidden = true; }
@@ -122,8 +123,12 @@ setLabels(st.labels);
 // Map first, so tiles appear while data loads.
 if (!initMap()) showStatus('ספריית המפה לא נטענה. בדוק חיבור לאינטרנט.');
 const selId = store.get('selId', null);
+const marking = marksRequested();
+if (marking) initMarks();
 load().then(() => {
   if (selId) { const k = st.S.findIndex(s => s.id === selId); if (k >= 0) select(k, true); }
+  // In marking mode, open a station so the panel's parts are visible too.
+  if (marking && st.sel == null) { const k = st.S.findIndex(s => s.id === 'LLBG'); if (k >= 0) select(k, true); }
 });
 
 // Hourly refresh. Phones pause timers in the background, so also refresh when the page

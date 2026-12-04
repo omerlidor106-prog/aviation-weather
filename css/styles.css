@@ -134,3 +134,14 @@ footer{color:var(--mut);font-size:var(--fs-tiny);padding:12px var(--gutter) 28px
 @media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}#mapwrap{border:0}#panel{max-height:none}}
 @media(max-width:640px){.ev{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#tlabel{min-width:0;font-size:16px}.legend{bottom:18px;right:6px;padding:5px 8px}.legend .extra{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* marking mode (?marks=1): numbered badges on every part of the screen */
+:root{--mark-bg:#ffd400;--mark-ink:#111}
+#marks-layer{position:absolute;top:0;left:0;width:0;height:0;z-index:5000;pointer-events:none}
+.mark{position:absolute;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--mark-bg);color:var(--mark-ink);font:700 12px/22px var(--mono);text-align:center;box-shadow:0 0 0 2px #000,0 2px 6px rgba(0,0,0,.6)}
+.mark[hidden]{display:none}
+#marks-box{position:fixed;bottom:10px;left:10px;z-index:5001;background:var(--overlay);border:2px solid var(--mark-bg);border-radius:10px;padding:6px 10px;font-size:var(--fs-small);max-width:min(320px,calc(100vw - 20px))}
+#marks-box .mb-hd{display:flex;align-items:center;gap:10px}
+#marks-box button{min-height:32px;padding:3px 10px}
+#marks-box ol{max-height:50vh;overflow:auto;margin:8px 0 0;padding-inline-start:28px}
+#marks-box ol[hidden]{display:none}
