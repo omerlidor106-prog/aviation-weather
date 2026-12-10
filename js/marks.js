@@ -31,20 +31,30 @@ export const PARTS = [
   { n: 22, sel: '.leaflet-control-attribution', name: 'קרדיט המפה' },
   // station panel
   { n: 23, sel: '#panel', left: true, name: 'חלונית השדה (כולה)' },
-  { n: 24, sel: '#panel h2', name: 'שם השדה' },
+  { n: 24, sel: '#stpick', name: 'שם השדה (ובחירת שדה)' },
   { n: 25, sel: '#panel .pill', name: 'קטגוריית הטיסה' },
-  { n: 26, sel: '#panel .metar', name: 'מחרוזת METAR מחושבת' },
+  { n: 26, sel: '#panel .model-metar', name: 'מחרוזת METAR מחושבת מהמודל' },
   { n: 27, sel: '#prof', name: 'פרופיל העננים (הגרף)' },
   { n: 28, sel: '#panel .facts', name: 'משבצות הנתונים' },
   { n: 29, sel: '#panel table', name: 'טבלת רוחות בגובה' },
   { n: 30, sel: '#strip', name: 'פס קטגוריות 48 שעות' },
-  { n: 31, sel: () => [...document.querySelectorAll('#panel .lbl')].pop(), name: 'דיווחים אמיתיים METAR/TAF' },
+  { n: 31, sel: '#panel .h-obs', name: 'דיווח אמיתי עכשיו (METAR)' },
   // significant weather
-  { n: 32, sel: '#events h2', name: 'כותרת התופעות המשמעותיות' },
-  { n: 33, sel: '#chips', name: 'תגיות הסיכום' },
+  { n: 32, sel: '#events h2', name: 'כותרת האזהרות והתופעות' },
+  { n: 33, sel: '#chips', name: 'תגיות הסינון' },
   { n: 34, sel: '#evlist', name: 'רשימת התופעות' },
   { n: 35, sel: '#evlist .ev', name: 'שורת תופעה' },
   { n: 36, sel: 'footer', name: 'הכיתוב בתחתית הדף' },
+  // added in the overhaul
+  { n: 37, sel: '#board', left: true, name: 'לוח שדות (כולו)' },
+  { n: 38, sel: '#boardtbl tbody tr', name: 'שורת שדה בלוח' },
+  { n: 39, sel: '#ovstrip', name: 'פס סקירת 48 שעות (מתחת למחוון)' },
+  { n: 40, sel: '#panel .rwy', name: 'מסלול מיטבי ורוח צד' },
+  { n: 41, sel: '#panel .taf', name: 'תחזית TAF' },
+  { n: 42, sel: '#panel .h-model', name: 'כותרת תחזית המודל לשעה' },
+  { n: 43, sel: '#panel .agree', name: 'השוואת מודלים' },
+  { n: 44, sel: '#panel .mrow', name: 'פסי עננות לפי מודל' },
+  { n: 45, sel: '#sigmets', name: 'SIGMET פעילים' },
 ];
 
 export const marksRequested = () => new URLSearchParams(location.search).has('marks');

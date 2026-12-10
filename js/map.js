@@ -4,8 +4,9 @@ import { MAP, THRESH } from './config.js';
 import { st, actions } from './state.js';
 import { pad, cssVar } from './util.js';
 import { snap, windTxt, hasGust } from './analysis.js';
+import { ageMin } from './metar.js';
 
-let map = null, ren = null, overlay = null, rings = [], marks = [], look = null, field = null;
+let map = null, ren = null, overlay = null, rings = [], marks = [], look = null, field = null, sigLayer = null;
 
 // Colours and band opacities come from the CSS variables in styles.css.
 function readLook() {
@@ -14,6 +15,7 @@ function readLook() {
     colour: { all: rgb(cssVar('--cl-total')), low: rgb(cssVar('--cl-low')), mid: rgb(cssVar('--cl-mid')), high: rgb(cssVar('--cl-high')) },
     band: ['--band-few', '--band-sct', '--band-bkn', '--band-ovc'].map(v => parseFloat(cssVar(v)) || 0),
     ts: cssVar('--ts'),
+    sig: cssVar('--sigmet'),
   };
 }
 
@@ -24,6 +26,7 @@ export function initMap() {
   L.tileLayer(MAP.tiles, { maxZoom: MAP.maxZoom, attribution: MAP.attribution, className: 'basemap' }).addTo(map);
   ren = L.canvas({ padding: 0.5 });
   map.on('zoomend', renderMarks);
+  sigLayer = L.layerGroup().addTo(map);
   return true;
 }
 
@@ -116,18 +119,35 @@ export function renderMarks() {
   st.S.forEach((s, k) => {
     if (!marks[k]) return;
     const x = snap(s, st.idx), cat = x.cat.toLowerCase(), on = st.sel === k;
+    // Ring around the dot: the latest real report's category (only while showing the first hours).
+    const o = st.idx <= 1 && st.obs && st.obs.stations[s.id] && st.obs.stations[s.id].latest;
+    const ring = o && ageMin(o.time || o.obsT) <= 120 ? ` ring-${o.cat.toLowerCase()}` : '';
     let html;
     if (!st.labels && !on) {
       // Station names off: a small coloured dot that can still be tapped.
-      html = `<div class="st-pin ${cat}"><i class="dot"></i></div>`;
+      html = `<div class="st-pin ${cat}${ring}"><i class="dot"></i></div>`;
     } else {
       const ly = x.L.length
         ? x.L.slice(0, full ? 3 : 1).map(l => `<div class="ly ${l.type === 'CB' ? 'cb' : ''}">${l.cov}${pad(l.baseFt / 100, 3)}${l.type === 'CB' || l.type === 'TCU' || full ? ' ' + l.type : ''}</div>`).join('')
         : '<div class="ly">SKC</div>';
       const wind = full ? windTxt(x.d, x.sp, x.g) : Math.round(x.sp ?? 0) + (hasGust(x.sp, x.g) ? 'G' + Math.round(x.g) : '');
-      html = `<div class="st ${cat} ${on ? 'on' : ''}"><div class="hd"><i class="dot"></i><b>${s.id}</b><span class="w">${arrowSvg(x.d)}${wind}</span></div>${ly}</div>`;
+      html = `<div class="st ${cat} ${on ? 'on' : ''}${ring}"><div class="hd"><i class="dot"></i><b>${s.id}</b><span class="w">${arrowSvg(x.d)}${wind}</span></div>${ly}</div>`;
     }
     marks[k].setIcon(L.divIcon({ className: 'stw', html, iconSize: null }));
     marks[k].setZIndexOffset(on ? 1000 : 0);
+  });
+}
+
+// SIGMET areas valid at the selected hour (from the real-reports feed).
+export function renderSigmetMap() {
+  if (!map || !sigLayer) return;
+  sigLayer.clearLayers();
+  if (!st.obs || !st.times.length) return;
+  const t = st.times[st.idx];
+  (st.obs.sigmets || []).forEach(s => {
+    if (!s.coords || s.coords.length < 3) return;
+    if ((s.from && t + 3600 <= s.from) || (s.to && t >= s.to)) return;
+    L.polygon(s.coords, { color: look.sig, weight: 2, dashArray: '6 5', fillColor: look.sig, fillOpacity: 0.08, interactive: true })
+      .bindTooltip('SIGMET ' + (s.hazard || ''), { sticky: true }).addTo(sigLayer);
   });
 }
