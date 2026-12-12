@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>קונספט עיצוב</title>
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<style>
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-hebrew-hebrew-400-normal.woff2);font-weight:400;unicode-range:U+0590-05FF}
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-hebrew-hebrew-500-normal.woff2);font-weight:500;unicode-range:U+0590-05FF}
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-hebrew-hebrew-600-normal.woff2);font-weight:600;unicode-range:U+0590-05FF}
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-hebrew-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-hebrew-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-hebrew-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:PlexMono;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:PlexMono;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2);font-weight:500}
+
+:root{--font:Plex,system-ui,sans-serif;--mono:PlexMono,ui-monospace,monospace;--vfr:#3FB37F;--mvfr:#4C8DF0;--ifr:#E5484D;--lifr:#C855D6}
+[data-t=night]{
+  --sea:#0B151D; --land:#1C2933; --lake:#132433; --border:rgba(220,230,236,.3);
+  --ink:#E6ECEF; --ink2:#8FA0AC; --ink3:#5E6F7B; --line:rgba(220,230,236,.12);
+  --surface:#15212B; --surface2:#1C2934; --sel:#E6ECEF;
+  --cloud:255,255,255; --cloudA:.6; --wind:rgba(230,240,245,.42); --sig:#E8A33D; --ts:#F2C14E; --ice:#7CC4F2; --turb:#E58B57; --terr:#2C3A46;
+}
+[data-t=day]{
+  --sea:#C9DFEA; --land:#EEF0E7; --lake:#BFDCEA; --border:rgba(20,50,79,.38);
+  --ink:#14324F; --ink2:#566B7D; --ink3:#8696A3; --line:rgba(20,50,79,.14);
+  --surface:#FFFFFF; --surface2:#F3F5F4; --sel:#14324F;
+  --cloud:70,92,118; --cloudA:.46; --wind:rgba(20,50,79,.4); --sig:#B4247C; --ts:#C0392B; --ice:#1F7FC4; --turb:#C0612B; --terr:#D9D2BB;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--sea);color:var(--ink);font:400 14px/1.45 var(--font);font-feature-settings:"tnum"}
+#map{position:fixed;inset:0;background:var(--sea)}
+.leaflet-container{background:var(--sea);font:inherit}
+.leaflet-control-attribution{background:transparent!important;color:var(--ink3)!important;font-size:10px}
+.leaflet-control-attribution a{color:var(--ink3)!important}
+.code{font-family:var(--mono);font-size:12.5px}
+.lat{direction:ltr;unicode-bidi:isolate}
+button{font:inherit;color:inherit}
+
+.pane{position:fixed;background:var(--surface);border:1px solid var(--line);border-radius:8px;z-index:1000}
+
+/* brand */
+.brand{top:14px;right:14px;padding:10px 14px 9px;width:268px}
+.brand h1{font-size:15px;font-weight:600}
+.brand .fresh{display:flex;gap:10px;color:var(--ink2);font-size:12px;margin-top:2px}
+.brand .fresh i{width:6px;height:6px;border-radius:50%;background:var(--vfr);display:inline-block;margin-inline-end:5px;vertical-align:1px}
+
+/* toolbar */
+.tools{top:14px;right:296px;height:52px;display:flex;align-items:center;gap:4px;padding:0 8px}
+.search{width:190px;white-space:nowrap;height:34px;border:1px solid var(--line);border-radius:6px;background:var(--surface2);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--ink3);font-size:13px}
+.tb{height:34px;border:0;background:transparent;border-radius:6px;padding:0 10px;display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap}
+.tb:hover,.tb.on{background:var(--surface2)}
+.tb .ic{width:18px;height:18px}
+.tb small{color:var(--ink2);font-size:12px}
+.vsep{width:1px;height:22px;background:var(--line);margin:0 4px}
+
+/* layers */
+.layers{top:84px;right:14px;width:268px;padding:4px 0 8px;max-height:calc(100vh - 98px);overflow:auto;scrollbar-width:thin}
+.gh{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px 3px;font-size:12px;color:var(--ink2);font-weight:500}
+.gh span{font-weight:400;color:var(--ink3)}
+.lr{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:10px;padding:5px 14px;cursor:pointer;font-size:13.5px}
+.lr:hover{background:var(--surface2)}
+.lr.off .n,.lr.off .ic{opacity:.5}
+.sw{width:28px;height:16px;border-radius:8px;background:var(--line);position:relative}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:10px;height:10px;border-radius:50%;background:var(--ink2)}
+.lr.on .sw{background:var(--ink)}
+.lr.on .sw::after{transform:translateX(-12px);background:var(--surface)}
+.ic{width:20px;height:20px;display:block}
+.sub{margin:0 14px 6px 44px}
+.seg{display:flex;border:1px solid var(--line);border-radius:5px;overflow:hidden;font-size:11.5px;margin-bottom:6px}
+.seg span{flex:1;text-align:center;padding:2px 0;color:var(--ink2)}
+.seg span.on{background:var(--surface2);color:var(--ink);font-weight:500}
+.lg{display:flex;height:5px;border-radius:3px;overflow:hidden}
+.lgl{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3);margin-top:2px}
+.op{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--ink3);margin-top:5px}
+.op i{flex:1;height:2px;background:var(--line);position:relative}
+.op i::after{content:"";position:absolute;right:0;width:70%;height:2px;background:var(--ink2)}
+.op i::before{content:"";position:absolute;right:70%;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--ink);transform:translateX(50%)}
+
+/* altitude tape */
+.tape{position:fixed;right:450px;top:330px;z-index:1000;direction:ltr}
+.tape .rail{display:flex;flex-direction:column-reverse;border-left:1px solid var(--line);padding:4px 0;position:relative}
+.tape .st{font-size:11.5px;color:var(--ink2);padding:4px 0 4px 10px;position:relative;white-space:nowrap;text-shadow:0 0 4px var(--sea),0 0 4px var(--sea)}
+.tape .st::before{content:"";position:absolute;left:-1px;top:50%;width:6px;border-top:1px solid var(--ink3)}
+.tape .st.cur{color:transparent;text-shadow:none}
+.tape .read{position:absolute;left:-2px;background:var(--sel);color:var(--surface);font-weight:600;font-size:15px;padding:6px 12px 6px 14px;border-radius:0 6px 6px 0;white-space:nowrap;clip-path:polygon(8px 0,100% 0,100% 100%,8px 100%,0 50%)}
+.tape .read small{font-weight:400;font-size:11px;opacity:.75;margin-left:6px}
+
+/* time */
+.time{left:14px;right:296px;bottom:14px;padding:10px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 18px;align-items:center}
+.time .now b{display:block;white-space:nowrap;font-size:20px;font-weight:600}
+.time .now span{font-size:12px;color:var(--ink2);white-space:nowrap}
+.track{position:relative;height:34px;direction:ltr}
+.cells{position:absolute;left:0;right:0;top:4px;height:10px;display:flex;gap:1px}
+.cells i{flex:1;border-radius:1px}
+.nightbar{position:absolute;top:16px;height:3px;background:var(--ink3);opacity:.5;border-radius:2px}
+.thumb{position:absolute;top:-2px;width:2px;height:24px;background:var(--sel)}
+.thumb::after{content:"";position:absolute;top:-5px;left:-4px;border:5px solid transparent;border-top-color:var(--sel)}
+.ticks{position:absolute;left:0;right:0;top:20px;font-size:10.5px;color:var(--ink3)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span.d{color:var(--ink);font-weight:500;transform:none}
+.ctrl{display:flex;gap:6px;direction:ltr}
+.btn{height:32px;min-width:32px;border:1px solid var(--line);background:transparent;border-radius:6px;font-size:13px;padding:0 10px;cursor:pointer}
+.btn.pri{background:var(--sel);color:var(--surface);border-color:var(--sel)}
+
+/* point column drawer */
+.col{left:14px;top:14px;width:520px;padding:14px 16px 12px;display:none;max-height:calc(100vh - 118px);overflow:auto;scrollbar-width:thin}
+.col.open{display:block}
+.hd{display:flex;justify-content:space-between;align-items:baseline}
+.hd h3{font-size:16px;font-weight:600}
+.hd .x{color:var(--ink2);font-size:18px;cursor:pointer}
+.loc{font-size:12px;color:var(--ink2)}
+.obs{margin-top:10px;padding:8px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px}
+.k{color:var(--ink2)}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.kv div{font-size:11.5px;color:var(--ink2)}
+.kv b{display:block;font-size:15px;color:var(--ink);font-weight:500;text-align:right}
+h4{font-size:12.5px;font-weight:500;color:var(--ink2);margin:10px 0 4px;display:flex;justify-content:space-between}
+h4 span{font-weight:400;color:var(--ink3)}
+.cl{width:100%;border-collapse:collapse;font-size:13px}
+.cl td{padding:6px 0;border-top:1px solid var(--line);vertical-align:middle}
+.cl td:first-child{width:52px}
+.ct{display:inline-block;min-width:38px;text-align:center;font-weight:600;font-size:12px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);direction:ltr}
+.ct.cb{border-color:var(--ts);color:var(--ts)}
+.cl .rng{direction:ltr;text-align:right;font-weight:500;white-space:nowrap}
+.cl .cf{color:var(--ink3);font-size:11.5px;text-align:left;white-space:nowrap}
+.bar{height:6px;border-radius:3px;background:var(--line);position:relative;width:110px;display:inline-block;vertical-align:middle}
+.bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:rgba(var(--cloud),.85)}
+.sat{font-size:12px;color:var(--ink2);margin:6px 0 2px;display:flex;gap:8px;align-items:center}
+.sat .dot{width:6px;height:6px;border-radius:50%;background:var(--vfr)}
+.mg{width:100%;height:auto;display:block;margin-top:2px}
+.mg text{font-family:var(--font);fill:var(--ink2);font-size:10px}
+
+/* route cross-section */
+.xs{left:14px;right:296px;bottom:108px;padding:12px 16px 8px;display:none}
+.xs.open{display:block}
+.xs svg{width:100%;height:auto;display:block;margin-top:4px}
+.xs svg text{font-family:var(--font);fill:var(--ink2);font-size:10px}
+.xs .sum{display:flex;gap:22px;font-size:12px;color:var(--ink2);margin-top:2px}
+.xs .sum b{color:var(--ink);font-weight:500}
+
+/* map annotations */
+.fm{position:relative}
+.fm i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;border:2px solid var(--surface)}
+.fm span{position:absolute;left:12px;top:-8px;font-size:11px;font-weight:500;color:var(--ink);white-space:nowrap;text-shadow:0 0 3px var(--sea),0 0 3px var(--sea)}
+.fm.ring i{box-shadow:0 0 0 3px var(--surface),0 0 0 4.5px currentColor}
+.city{font-size:11px;color:var(--ink3);white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 0 3px var(--land),0 0 3px var(--land)}
+.sw-lbl{display:inline-block;width:max-content;direction:ltr;font-size:11px;font-weight:600;line-height:1.25;white-space:nowrap;text-align:center;padding:2px 5px;border-radius:3px;background:var(--surface);border:1px solid currentColor;transform:translate(-50%,-50%)}
+.sw-lbl span{display:block;font-weight:400}
+.wp{font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;direction:ltr;transform:translate(8px,-18px);text-shadow:0 0 3px var(--sea),0 0 3px var(--sea)}
+
+/* mobile */
+.chips,.lsheet{display:none}
+@media (max-width:700px){
+  .brand{top:10px;right:10px;left:10px;width:auto;display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
+  .brand .fresh{margin:0}
+  .tools,.layers{display:none}
+  .chips{position:fixed;left:0;right:0;bottom:118px;z-index:1000;display:flex;gap:6px;overflow-x:auto;padding:0 10px;scrollbar-width:none}
+  .chip{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:5px 12px;font-size:12.5px;color:var(--ink2);display:flex;gap:6px;align-items:center}
+  .chip.on{background:var(--sel);color:var(--surface);border-color:var(--sel)}
+  .chip.all{color:var(--ink);font-weight:500}
+  .chip .ic{width:16px;height:16px}
+  .tape{right:auto;left:8px;top:50%;transform:translateY(-60%)}
+  .tape .rail{border:0}
+  .tape .st{visibility:hidden;padding:1px 0;font-size:6px}
+  .tape .read{font-size:13px;padding:5px 10px 5px 12px}
+  .time{left:10px;right:10px;bottom:10px;grid-template-columns:1fr auto;padding:8px 12px}
+  .time .now{display:flex;gap:10px;align-items:baseline}
+  .time .now b{font-size:16px}
+  .track{grid-column:1/3;grid-row:2}
+  .col,.lsheet{left:0;right:0;top:auto;bottom:0;width:auto;border-radius:14px 14px 0 0;padding:8px 14px 16px;max-height:66vh;overflow:auto}
+  .col::before,.lsheet::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px}
+  .kv{grid-template-columns:repeat(2,1fr)}
+  .lsheet.open{display:block}
+  .lsheet h3{font-size:16px;font-weight:600;margin-bottom:2px}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .tile{border:1px solid var(--line);border-radius:8px;padding:8px 6px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink2);text-align:center;line-height:1.2}
+  .tile.on{border-color:var(--sel);color:var(--ink);background:var(--surface2);font-weight:500}
+  .lsheet .gh{padding:10px 0 4px}
+  .xs{left:0;right:0;bottom:0;border-radius:14px 14px 0 0}
+  .col.open,.lsheet.open{z-index:1100}
+  body:has(.open) .tape{display:none}
+  .cl td:nth-child(3){display:none}
+  .cl .k{display:none}
+}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<header class="pane brand">
+  <h1>מזג אוויר לטיסה</h1>
+  <div class="fresh"><span><i></i>דיווחים לפני 6 דק'</span><span>תחזית מ-12Z</span></div>
+</header>
+
+<nav class="pane tools" id="tools"></nav>
+<aside class="pane layers" id="layers"></aside>
+<div class="chips" id="chips"></div>
+<section class="pane lsheet" id="lsheet"></section>
+<div class="tape" id="tape"></div>
+
+<section class="pane time">
+  <div class="now"><b>שישי 14:00</b><span>בעוד 3 שעות, <span class="lat">11:00Z</span></span></div>
+  <div class="track" id="track"></div>
+  <div class="ctrl"><button class="btn">‹</button><button class="btn pri">▶</button><button class="btn">›</button><button class="btn">עכשיו</button></div>
+</section>
+
+<section class="pane col" id="col">
+  <div class="hd"><h3>השמיים מעל נתב"ג</h3><span class="x">×</span></div>
+  <div class="loc">לחצו בכל נקודה במפה, גם מחוץ לשדות</div>
+  <div class="obs">
+    <span class="k">נמדד 10:50Z</span><span class="code lat">LLBG 111050Z 24014G24KT 7000 -SHRA BKN018 BKN035 14/10 Q1012</span>
+    <span class="k">תחזית שדה</span><span class="code lat">TEMPO 1112/1118 4000 TSRA BKN015CB</span>
+  </div>
+  <div class="kv">
+    <div>תקרה<b class="lat">1,800 ft</b></div>
+    <div>ראות<b>7 ק"מ</b></div>
+    <div>רוח צד במסלול 12<b class="lat">8 kt</b></div>
+    <div>מפלס האפס<b class="lat">7,900 ft</b></div>
+  </div>
+  <h4>שכבות עננים בשעה 14:00<span>בסיס ← צמרות, בפיט</span></h4>
+  <table class="cl" id="cl"></table>
+  <div class="sat"><span class="dot"></span>לוויין, לפני 10 דק': צמרות עננים מעל הנקודה בגובה <span class="lat">FL310</span>, תואם לתחזית</div>
+  <h4>48 השעות הקרובות<span>גובה מול זמן</span></h4>
+  <svg class="mg" id="mg" viewBox="0 0 488 210"></svg>
+</section>
+
+<section class="pane xs" id="xs">
+  <div class="hd"><h3>חתך לאורך הנתיב: חיפה ← אילת, <span class="lat">8,000 ft</span></h3><span class="x">×</span></div>
+  <div class="sum"><span>מרחק <b class="lat">176 nm</b></span><span>זמן טיסה <b>1:22</b> ב-<span class="lat">130 kt</span></span><span>רוח ממוצעת <b class="lat">+12 kt</b> גב</span><span>בעננים <b>14 דק'</b></span><span style="color:var(--ice)">קרח אפשרי <b style="color:inherit">ליד נתב"ג</b></span></div>
+  <svg id="xsv" viewBox="0 0 1060 190"></svg>
+</section>
+
+<script src="leaflet/leaflet.js"></script>
+<script>
+const P = new URLSearchParams(location.search);
+const theme = P.get('t') || 'night';
+document.documentElement.dataset.t = theme;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const mob = innerWidth <= 700, ROUTE = !!P.get('r');
+const TB = [[28.2, 31.6], [35.0, 38.0]];   // terrain image bounds
+const map = L.map('map', { zoomControl: false, zoomSnap: .25 })
+  .fitBounds([[29.4, 33.6], [33.4, 36.2]], { paddingTopLeft: mob ? [10, 60] : [ROUTE ? 30 : 540, 70], paddingBottomRight: mob ? [10, 170] : [290, ROUTE ? 340 : 90] });
+map.createPane('base').style.zIndex = 300;
+map.createPane('top').style.zIndex = 420;
+const baseR = L.svg({ pane: 'base' }), topR = L.svg({ pane: 'top' });
+map.attributionControl.setPrefix('').addAttribution('Natural Earth, Mapzen terrain');
+
+fetch('base.geojson').then(r => r.json()).then(g => {
+  L.geoJSON(g, { interactive: false, renderer: baseR, filter: f => f.properties.k === 'land', style: { stroke: false, fillColor: css('--land'), fillOpacity: 1 } }).addTo(map);
+  L.imageOverlay(`terrain-${theme}.jpg`, TB, { pane: 'base', interactive: false }).addTo(map);
+  L.geoJSON(g, { interactive: false, renderer: topR, filter: f => f.properties.k !== 'land', style: f => f.properties.k === 'lake' ? { stroke: false, fillColor: css('--lake'), fillOpacity: 1 } : { color: css('--border'), weight: 1, dashArray: '4 3' } }).addTo(map);
+  weather();
+});
+
+// ---------- synthetic weather, for the concept only
+function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+function noise(x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function fbm(x, y, o = 5) { let s = 0, a = .5; for (let k = 0; k < o; k++) { s += a * noise(x, y); x *= 2.03; y *= 2.03; a *= .5; } return s; }
+function cloud(lon, lat) { const d = (lat - 31.25) * .9 + (34.6 - lon) * .55; const band = 1 / (1 + Math.exp(-d * 2.6));
+  return Math.max(0, Math.min(1, band * (.3 + 1.0 * fbm(lon * 3.2, lat * 3.2)) - .14)); }
+function scallop(pts, r) { // SIGWX-style cloud boundary: small bumps along the outline
+  const out = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; const dl = Math.hypot(b[0] - a[0], b[1] - a[1]); const n = Math.max(1, Math.round(dl / r));
+    for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n; const p0 = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], p1 = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1];
+      const m = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], nx = (b[1] - a[1]) / dl, ny = -(b[0] - a[0]) / dl, rr = dl / n / 2;
+      for (let q = 0; q <= 6; q++) { const ang = Math.PI * q / 6; const c = Math.cos(ang), s = Math.sin(ang); out.push([m[0] + (p0[0] - m[0]) * c + nx * rr * s * .9, m[1] + (p0[1] - m[1]) * c + ny * rr * s * .9]); } } }
+  return out; }
+const LBL = (ll, html, cls = '') => L.marker(ll, { interactive: false, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="${cls}">${html}</div>` }) }).addTo(map);
+
+function weather() {
+  // cloud field: finer grid, little blur
+  const ccol = css('--cloud').split(',').map(Number), ca = +css('--cloudA');
+  const B = [[27.6, 30.6], [35.6, 39.0]], W = 760, H = 860, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); const id = x.createImageData(W, H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const lon = 30.6 + 8.4 * i / W, lat = 35.6 - 8 * j / H, e = Math.min(1, i / 60, (W - i) / 60, j / 60, (H - j) / 60), v = cloud(lon, lat) * e, k = (j * W + i) * 4;
+    id.data[k] = ccol[0]; id.data[k + 1] = ccol[1]; id.data[k + 2] = ccol[2]; id.data[k + 3] = Math.pow(v, 1.15) * 255 * ca; }
+  x.putImageData(id, 0, 0); const c2 = document.createElement('canvas'); c2.width = W * 2; c2.height = H * 2; const y = c2.getContext('2d'); y.filter = 'blur(1.2px)'; y.drawImage(c, 0, 0, W * 2, H * 2);
+  L.imageOverlay(c2.toDataURL(), B, { interactive: false }).addTo(map);
+
+  // cities
+  [['ירושלים', 31.78, 35.21], ['טבריה', 32.79, 35.53], ['עמאן', 31.95, 35.93], ['דימונה', 31.07, 35.03]]
+    .forEach(([n, la, lo]) => LBL([la, lo], n, 'city'));
+
+  // wind barbs at the selected altitude
+  if (!ROUTE) {
+    const wc = css('--wind');
+    const barb = (dir, kt) => { let h = '<line x1="0" y1="0" x2="0" y2="-18"/>', y = -18, k = kt;
+      while (k >= 50) { h += `<path d="M0 ${y}L8 ${y + 2}L0 ${y + 4}z" fill="currentColor" stroke="none"/>`; y += 5; k -= 50; }
+      while (k >= 10) { h += `<line x1="0" y1="${y}" x2="8" y2="${y - 3}"/>`; y += 3.5; k -= 10; }
+      if (k >= 5) h += `<line x1="0" y1="${y}" x2="4.5" y2="${y - 1.7}"/>`;
+      return `<svg width="40" height="40" viewBox="-20 -20 40 40" style="color:${wc};overflow:visible"><g transform="rotate(${dir})" stroke="currentColor" stroke-width="1.2" stroke-linecap="round">${h}<circle r="1.5" fill="currentColor" stroke="none"/></g></svg>`; };
+    const st = mob ? .75 : .55;
+    for (let la = 29.15, r = 0; la <= 34.4; la += st, r++) for (let lo = 32.5 + (r % 2 ? st / 2 : 0); lo <= 37.2; lo += st) {
+      const dir = 235 + (la - 29) * 5 + (fbm(lo, la) - .5) * 24, kt = 15 + (la - 29) * 5 + fbm(lo * 2, la * 2) * 12;
+      L.marker([la, lo], { interactive: false, icon: L.divIcon({ className: '', iconSize: [40, 40], iconAnchor: [20, 20], html: barb(dir, Math.round(kt / 5) * 5) }) }).addTo(map);
+    }
+  }
+
+  // cloud-type areas, drawn the way significant-weather charts draw them
+  const ts = css('--ts'), ink = css('--ink2');
+  L.polygon(scallop([[33.45, 33.85], [33.5, 34.75], [32.4, 34.6], [32.3, 33.75]], .11), { renderer: topR, color: ts, weight: 1.4, fill: false, interactive: false }).addTo(map);
+  LBL([32.2, 33.5], 'ISOL EMBD CB<span>XXX / 025</span>', 'sw-lbl');
+  document.querySelectorAll('.sw-lbl').forEach(e => e.style.color = ts);
+  L.polygon(scallop([[32.45, 34.55], [32.6, 35.35], [31.55, 35.25], [31.45, 34.45]], .09), { renderer: topR, color: ink, weight: 1.2, dashArray: '0', fill: false, interactive: false }).addTo(map);
+  const l2 = LBL([31.62, 34.2], 'BKN SC<span>035 / 018</span>', 'sw-lbl'); l2.getElement().firstChild.style.color = ink;
+
+  // thunderstorm cells and lightning
+  [[32.9, 34.25, 13], [32.55, 34.05, 9], [33.25, 34.6, 8]].forEach(([la, lo, r]) => {
+    L.circleMarker([la, lo], { radius: r, color: ts, weight: 1.4, fillColor: ts, fillOpacity: .16, interactive: false }).addTo(map); });
+  for (let k = 0; k < 18; k++) { const la = 32.9 + (hash(k, 7) - .5) * .5, lo = 34.25 + (hash(k, 8) - .5) * .5;
+    LBL([la, lo], `<svg width="10" height="12" viewBox="0 0 10 12" style="transform:translate(-5px,-6px)"><path d="M6 0 1 7h3l-1 5 5-7H5z" fill="${ts}"/></svg>`); }
+
+  // SIGMET
+  const sg = css('--sig');
+  L.polygon([[33.7, 33.55], [33.75, 35.0], [32.2, 34.8], [32.05, 33.45]], { color: sg, weight: 1.6, dashArray: '7 5', fillColor: sg, fillOpacity: .05, interactive: false }).addTo(map);
+  LBL([33.62, 33.6], `<div style="color:${sg};font-size:11px;font-weight:600;white-space:nowrap;direction:ltr;line-height:1.3">SIGMET 3 EMBD TS<br><span style="font-weight:400">SFC–FL350</span></div>`);
+
+  // fields
+  const F = [['LLKS', 33.216, 35.596, 'mvfr'], ['LLIB', 32.981, 35.572, 'mvfr'], ['LLHA', 32.809, 35.043, 'ifr'], ['LLBG', 32.011, 34.887, 'mvfr', 1], ['LLHS', 31.763, 34.727, 'mvfr'],
+    ['LLBS', 31.287, 34.723, 'vfr'], ['LLNV', 31.208, 35.012, 'vfr'], ['LLMZ', 31.328, 35.388, 'vfr'], ['LLRM', 30.776, 34.667, 'vfr'], ['LLOV', 29.94, 34.936, 'vfr'], ['LLER', 29.723, 35.012, 'vfr', 1]];
+  F.forEach(([id, la, lo, c, ring]) => L.marker([la, lo], { icon: L.divIcon({ className: '', html: `<div class="fm${ring ? ' ring' : ''}" style="color:${css('--' + c)}"><i style="background:${css('--' + c)}"></i><span>${id}</span></div>` }) }).addTo(map));
+
+  if (ROUTE) {
+    const R = [[32.809, 35.043], [32.011, 34.887], [31.287, 34.723], [30.776, 34.667], [29.723, 35.012]];
+    L.polyline(R, { color: css('--sel'), weight: 3, opacity: .9, interactive: false }).addTo(map);
+    R.forEach(p => L.circleMarker(p, { radius: 4, color: css('--sel'), weight: 2, fillColor: css('--surface'), fillOpacity: 1, interactive: false }).addTo(map));
+    document.getElementById('xs').classList.add('open'); drawXS();
+  } else if (P.get('p')) document.getElementById('col').classList.add('open');
+  if (P.get('l')) document.getElementById('lsheet').classList.add('open');
+}
+
+// ---------- icons
+const ICON = {
+  cl: '<path d="M6 16h11a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.5A2.8 2.8 0 0 0 6 16z" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  base: '<path d="M6 11h11a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.5A2.8 2.8 0 0 0 6 11z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 14v6M9 17l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  top: '<path d="M6 20h11a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.5A2.8 2.8 0 0 0 6 20z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 9V3M9 6l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  type: '<path d="M4 18c1.5-4 4-4 5 0M10 18c1-7 6-11 9-6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 21h18" stroke="currentColor" stroke-width="1.5"/>',
+  sat: '<rect x="9" y="9" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 4l5 5M16 16l5 5M3 21l3-3M18 6l3-3" stroke="currentColor" stroke-width="1.5"/>',
+  radar: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M12 12 18 6" stroke="currentColor" stroke-width="1.5"/>',
+  bolt: '<path d="M13 3 6 13h5l-1 8 7-11h-5l1-7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+  ts: '<path d="M6 13h11a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.5A2.8 2.8 0 0 0 6 13z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 14l-2 4h3l-1 3" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 18h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  temp: '<path d="M10 4a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  frz: '<path d="M3 14h18" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/><path d="M12 4v7M9 6l6 3M15 6l-6 3" stroke="currentColor" stroke-width="1.3"/>',
+  isob: '<path d="M3 16c4-8 14-8 18 0M6 19c3-5 9-5 12 0" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  turb: '<path d="M3 9c3-3 5 3 8 0s5 3 8 0M3 15c3-3 5 3 8 0s5 3 8 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  ice: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  llws: '<path d="M3 18h18M5 14h8M5 10h12M5 6h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  vis: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>',
+  dust: '<g fill="currentColor"><circle cx="6" cy="8" r="1.3"/><circle cx="12" cy="6" r="1.3"/><circle cx="17" cy="10" r="1.3"/><circle cx="8" cy="14" r="1.3"/><circle cx="14" cy="15" r="1.3"/><circle cx="18" cy="18" r="1.3"/><circle cx="5" cy="19" r="1.3"/></g>',
+  sig: '<path d="M4 6l16-1-2 13-13 1z" fill="none" stroke="var(--sig)" stroke-width="1.5" stroke-dasharray="3 2"/>',
+  fields: '<circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.2"/>',
+  cat: '<rect x="4" y="5" width="6" height="6" rx="1" fill="var(--vfr)"/><rect x="12" y="5" width="6" height="6" rx="1" fill="var(--mvfr)"/><rect x="4" y="13" width="6" height="6" rx="1" fill="var(--ifr)"/><rect x="12" y="13" width="6" height="6" rx="1" fill="var(--lifr)"/>',
+  route: '<circle cx="5" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="19" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 17c6-1 3-9 10-10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="1.5"/>',
+  ruler: '<path d="M3 16 16 3l5 5L8 21z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2" stroke="currentColor" stroke-width="1.3"/>',
+  theme: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  model: '<path d="M4 18 9 9l4 5 3-4 4 8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+  layers: '<path d="M12 4 3 9l9 5 9-5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 14l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+};
+const ic = k => `<svg class="ic" viewBox="0 0 24 24">${ICON[k]}</svg>`;
+
+// ---------- toolbar
+document.getElementById('tools').innerHTML =
+  `<div class="search">${ic('search')}חיפוש שדה או מקום</div><div class="vsep"></div>` +
+  `<button class="tb${ROUTE ? ' on' : ''}">${ic('route')}נתיב טיסה</button><button class="tb">${ic('ruler')}מדידה</button><div class="vsep"></div>` +
+  `<button class="tb">${ic('model')}מודל <small>שילוב של 4</small></button><button class="tb" title="יום/לילה אוטומטי">${ic('theme')}</button>`;
+
+// ---------- layers
+const G = [
+  ['שמיים', [['cl', 'עננים', 1, 'clouds'], ['type', 'סוגי עננים ובסיסים', 1], ['base', 'בסיס העננים הנמוך', 0], ['top', 'גובה צמרות', 0], ['sat', 'לוויין, ענן אמיתי', 0]]],
+  ['משקעים וסופות', [['radar', 'מכ"ם גשם', 0], ['bolt', 'ברקים', 1], ['ts', 'סופות רעמים', 1]]],
+  ['רוח וטמפרטורה', [['wind', 'רוח', ROUTE ? 0 : 1, 'wind'], ['temp', 'טמפרטורה בגובה', 0], ['frz', 'מפלס האפס', 0], ['isob', 'לחץ ואיזוברים', 0]]],
+  ['סיכונים', [['turb', 'מערבולות', 0], ['ice', 'קרח', 0], ['llws', 'גזירת רוח נמוכה', 0], ['vis', 'ראות וערפל', 0], ['dust', 'אבק', 0], ['sig', 'אזהרות SIGMET', 1]]],
+  ['תעופה', [['fields', 'שדות ודיווחים', 1], ['cat', 'קטגוריית טיסה', 0]]],
+];
+const cloudSub = `<div class="sub"><div class="seg"><span class="on">בגובה</span><span>נמוכים</span><span>בינוניים</span><span>גבוהים</span><span>הכל</span></div>
+  <div class="lg" style="background:linear-gradient(to left,rgba(${css('--cloud')},.08),rgba(${css('--cloud')},${css('--cloudA')}))"></div><div class="lgl"><span>מעט</span><span>מפוזר</span><span>שבור</span><span>מעונן</span></div>
+  <div class="op">שקיפות<i></i></div></div>`;
+const windSub = `<div class="sub"><div class="seg"><span class="on">חצי רוח</span><span>זרימה</span><span>מהירות בצבע</span></div></div>`;
+document.getElementById('layers').innerHTML = G.map(([g, rows]) => `<div class="gh">${g}<span>${rows.filter(r => r[2]).length} מתוך ${rows.length}</span></div>` +
+  rows.map(([i, n, on, sub]) => `<div class="lr ${on ? 'on' : 'off'}">${ic(i)}<span class="n">${n}</span><span class="sw"></span></div>` + (on && sub === 'clouds' ? cloudSub : on && sub === 'wind' ? windSub : '')).join('')).join('');
+const flat = G.flatMap(g => g[1]);
+document.getElementById('chips').innerHTML = `<span class="chip all">${ic('layers')}כל השכבות</span>` + flat.filter(r => r[2]).concat(flat.filter(r => !r[2]).slice(0, 4)).map(([i, n, on]) => `<span class="chip ${on ? 'on' : ''}">${ic(i)}${n}</span>`).join('');
+document.getElementById('lsheet').innerHTML = '<h3>שכבות במפה</h3>' + G.map(([g, rows]) => `<div class="gh">${g}</div><div class="tiles">${rows.map(([i, n, on]) => `<div class="tile ${on ? 'on' : ''}">${ic(i)}${n}</div>`).join('')}</div>`).join('');
+
+// ---------- altitude tape
+const ALT = ['קרקע', '1,000', '2,000', '3,000', '5,000', '8,000', 'FL100', 'FL140', 'FL180', 'FL240', 'FL300', 'FL390'];
+const cur = ROUTE ? 5 : 4;
+if (ROUTE) document.getElementById('tape').style.top = '84px';
+document.getElementById('tape').innerHTML = `<div class="rail">${ALT.map((a, k) => `<div class="st${k === cur ? ' cur' : ''}">${a}</div>`).join('')}</div>`;
+requestAnimationFrame(() => { const r = document.querySelector('.tape .rail'), s = r.querySelectorAll('.st')[cur]; const d = document.createElement('div'); d.className = 'read';
+  d.innerHTML = ROUTE ? '8,000 ft<small>750hPa</small>' : '5,000 ft<small>850hPa</small>'; d.style.top = (s.offsetTop + s.offsetHeight / 2 - 16) + 'px'; r.appendChild(d); });
+
+// ---------- time track
+const cats = []; for (let h = 0; h < 48; h++) cats.push(h > 4 && h < 12 ? (h > 6 && h < 10 ? 'ifr' : 'mvfr') : h > 20 && h < 26 ? 'mvfr' : 'vfr');
+let tk = ''; for (let h = 0; h < 48; h++) { const lh = (11 + h) % 24; if (lh === 0) tk += `<span class="d" style="left:${h / 48 * 100}%">${h < 24 ? 'שבת' : 'ראשון'}</span>`; else if (lh % 6 === 0) tk += `<span style="left:${h / 48 * 100}%">${String(lh).padStart(2, '0')}</span>`; }
+document.getElementById('track').innerHTML = `<div class="cells">${cats.map(c => `<i style="background:var(--${c})"></i>`).join('')}</div>` +
+  [[5.5, 19.6], [29.5, 43.6]].map(([a, b]) => `<div class="nightbar" style="left:${a / 48 * 100}%;width:${(b - a) / 48 * 100}%"></div>`).join('') +
+  `<div class="thumb" style="left:${3.5 / 48 * 100}%"></div><div class="ticks">${tk}</div>`;
+
+// ---------- cloud layers table (the precise part)
+const CL = [
+  ['CB', 'cb', 'מבודד, משובץ', 2400, 32000, '±300 ft', 'בסיס ממדידה ומודל'],
+  ['SC', '', 'שבור', 1800, 3500, '±300 ft', 'בסיס מהדיווח'],
+  ['AC', '', 'מפוזר', 11000, 13500, '±1,000 ft', '3 מ-4 מודלים'],
+  ['CI', '', 'מעט', 30000, 34000, '±2,000 ft', 'לוויין ומודל'],
+];
+const fmt = f => f >= 18000 ? 'FL' + Math.round(f / 100) : f.toLocaleString('en');
+const LY = f => Math.log1p(f / 1500) / Math.log1p(40000 / 1500) * 100;
+document.getElementById('cl').innerHTML = CL.map(([t, c, cov, b, tp, pm, src]) => `<tr><td><span class="ct ${c}">${t}</span></td><td>${cov}<div class="k" style="font-size:11.5px">${src}</div></td>
+  <td><span class="bar"><i style="left:${LY(b)}%;width:${LY(tp) - LY(b)}%"></i></span></td><td class="rng">${fmt(b)} – ${fmt(tp)}</td><td class="cf">${pm}</td></tr>`).join('');
+
+// ---------- meteogram
+(function () {
+  const svg = document.getElementById('mg'), Wd = 488, Hd = 210, l = 44, r = 8, t = 6, b = 22, w = Wd - l - r, h = Hd - t - b;
+  const lv = [0, 2000, 5000, 10000, 18000, 30000], Y = ft => t + h - (Math.log1p(ft / 1500) / Math.log1p(30000 / 1500)) * h;
+  let s = `<defs><filter id="bl"><feGaussianBlur stdDeviation="1.6"/></filter><clipPath id="pa"><rect x="${l}" y="${t}" width="${w}" height="${h}"/></clipPath></defs>`;
+  lv.forEach(f => { s += `<line x1="${l}" x2="${Wd - r}" y1="${Y(f)}" y2="${Y(f)}" stroke="var(--line)"/><text x="${l - 6}" y="${Y(f) + 3}" text-anchor="end">${f === 0 ? 'קרקע' : fmt(f)}</text>`; });
+  s += '<g clip-path="url(#pa)"><g filter="url(#bl)">';
+  for (let x = 0; x < 96; x++) for (let k = 0; k < 40; k++) {
+    const f0 = 30000 * Math.pow(k / 40, 2), f1 = 30000 * Math.pow((k + 1) / 40, 2), tt = x / 96; let v = 0;
+    if (f0 > 1700 && f0 < 3600) v = Math.max(0, .95 - Math.abs(tt - .2) * 2.6) + fbm(x * .2, k) * .25 - .15;
+    if (f0 > 10800 && f0 < 13800) v = Math.max(v, .7 - Math.abs(tt - .15) * 2 + fbm(x * .15, k + 9) * .3 - .2);
+    if (f0 > 29000 && f0 < 34500) v = Math.max(v, .45 - Math.abs(tt - .4) * 1.5);
+    if (tt > .1 && tt < .2 && f0 < 31000 && f0 > 2300) v = Math.max(v, .95);
+    if (v > .05) s += `<rect x="${l + tt * w}" y="${Y(f1)}" width="${w / 96 + .6}" height="${Y(f0) - Y(f1) + .6}" fill="rgba(${css('--cloud')},${Math.min(1, v) * (+css('--cloudA') + .25)})"/>`;
+  }
+  s += '</g></g>';
+  let fz = ''; for (let x = 0; x <= 48; x += 2) fz += `${x ? 'L' : 'M'}${l + x / 48 * w},${Y(7900 + Math.sin(x / 9) * 900 - (x > 10 ? 1400 : 0))}`;
+  s += `<path d="${fz}" fill="none" stroke="var(--ice)" stroke-width="1.4" stroke-dasharray="4 3"/><text x="${Wd - r - 2}" y="${Y(6200) - 4}" text-anchor="end" style="fill:var(--ice)">0°</text>`;
+  s += `<text x="${l + .15 * w}" y="${Y(16000)}" text-anchor="middle" style="fill:var(--ts);font-weight:600">CB</text>`;
+  for (let x = 6; x < 48; x += 6) [2000, 5000, 10000, 18000].forEach((f, j) => {
+    const ang = 225 + j * 12 + x, sp = 10 + j * 12, cx = l + x / 48 * w, cy = Y(f);
+    s += `<g transform="translate(${cx},${cy}) rotate(${ang})"><line x1="0" y1="0" x2="0" y2="-13" stroke="var(--ink)" stroke-width="1"/>${Array.from({ length: Math.min(3, Math.floor(sp / 10)) }, (_, q) => `<line x1="0" y1="${-13 + q * 3}" x2="5" y2="${-15 + q * 3}" stroke="var(--ink)" stroke-width="1"/>`).join('')}</g>`;
+  });
+  s += `<line x1="${l + 3.5 / 48 * w}" x2="${l + 3.5 / 48 * w}" y1="${t}" y2="${t + h}" stroke="var(--sel)" stroke-width="1.2"/>`;
+  [[0, '11'], [13, '00 שבת'], [25, '12'], [37, '00 ראשון']].forEach(([x, lb]) => { s += `<text x="${l + x / 48 * w}" y="${Hd - 6}">${lb}</text>`; });
+  svg.innerHTML = s;
+})();
+
+// ---------- route cross-section
+function drawXS() {
+  const svg = document.getElementById('xsv'), Wd = 1060, Hd = 190, l = 50, r = 10, t = 8, b = 24, w = Wd - l - r, h = Hd - t - b;
+  const top = 16000, Y = f => t + h - f / top * h, X = d => l + d / 176 * w;
+  const WP = [['LLHA', 0], ['LLBG', 46], ['LLBS', 92], ['LLRM', 125], ['LLER', 176]];
+  let s = `<defs><filter id="b2"><feGaussianBlur stdDeviation="2"/></filter><pattern id="hz" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--ice)" stroke-width="1.6"/></pattern></defs>`;
+  [0, 4000, 8000, 12000, 16000].forEach(f => s += `<line x1="${l}" x2="${Wd - r}" y1="${Y(f)}" y2="${Y(f)}" stroke="var(--line)"/><text x="${l - 6}" y="${Y(f) + 3}" text-anchor="end">${f ? f.toLocaleString('en') : 'קרקע'}</text>`);
+  s += '<g filter="url(#b2)">';
+  for (let d = 0; d < 176; d += 2) for (let f = 0; f < top; f += 250) { let v = 0;
+    if (d < 80 && f > 1800 && f < 3500) v = .85 - d / 110 + fbm(d * .1, f / 900) * .3;
+    if (d < 60 && f > 10500 && f < 13800) v = Math.max(v, .6 - d / 120 + fbm(d * .08, f / 700) * .3);
+    if (d > 30 && d < 58 && f > 6500 && f < 9500) v = Math.max(v, .55 + fbm(d * .2, f / 500) * .3);
+    if (v > .1) s += `<rect x="${X(d)}" y="${Y(f + 250)}" width="${w / 88 + 1}" height="${h / 64 + 1}" fill="rgba(${css('--cloud')},${Math.min(1, v) * (+css('--cloudA') + .25)})"/>`; }
+  s += '</g>';
+  s += `<rect x="${X(34)}" y="${Y(8800)}" width="${X(58) - X(34)}" height="${Y(7200) - Y(8800)}" fill="url(#hz)" opacity=".8"/>`;
+  let fz = ''; for (let d = 0; d <= 176; d += 8) fz += `${d ? 'L' : 'M'}${X(d)},${Y(7400 + d * 22)}`;
+  s += `<path d="${fz}" fill="none" stroke="var(--ice)" stroke-width="1.4" stroke-dasharray="4 3"/><text x="${X(176) - 4}" y="${Y(11300)}" text-anchor="end" style="fill:var(--ice)">0°</text>`;
+  let tr = `M${X(0)},${Y(0)}`; for (let d = 0; d <= 176; d += 1) { const e = 120 + 600 * Math.exp(-Math.pow((d - 4) / 6, 2)) + 450 * Math.exp(-Math.pow((d - 100) / 25, 2)) + 900 * Math.exp(-Math.pow((d - 150) / 14, 2)) + 700 * Math.exp(-Math.pow((d - 170) / 5, 2)) + fbm(d * .2, 1) * 250; tr += `L${X(d)},${Y(e)}`; }
+  s += `<path d="${tr}L${X(176)},${Y(0)}z" fill="var(--terr)"/>`;
+  s += `<line x1="${X(0)}" x2="${X(176)}" y1="${Y(8000)}" y2="${Y(8000)}" stroke="var(--sel)" stroke-width="2"/>`;
+  s += `<text x="${X(46)}" y="${Y(9100)}" text-anchor="middle" style="fill:var(--ice);font-weight:600">קרח קל עד בינוני</text>`;
+  WP.forEach(([n, d]) => s += `<line x1="${X(d)}" x2="${X(d)}" y1="${t}" y2="${t + h}" stroke="var(--line)"/><text x="${X(d)}" y="${Hd - 6}" text-anchor="middle" style="fill:var(--ink);font-weight:500">${n}</text>`);
+  svg.innerHTML = s;
+}
+</script>
+</body>
+</html>
