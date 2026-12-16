@@ -157,7 +157,10 @@ async function doLoad() {
 
 function updateMeta(failed = false) {
   const parts = [];
-  if (st.obs) parts.push(`<span><i class="${st.obs.source === 'github' ? '' : 'warn'}"></i>דיווחים ${ageTxt(st.obs.fetched)}</span>`);
+  if (st.obs) {
+    const old = Date.now() / 1000 - (st.obs.fetched || 0) > 3600;
+    parts.push(`<span title="${old ? 'הדיווחים ישנים: הם לא מוצגים כמצב הנוכחי' : ''}"><i class="${old ? 'warn' : ''}"></i>דיווחים ${ageTxt(st.obs.fetched)}</span>`);
+  }
   else if (st.obsErr) parts.push('<span><i class="warn"></i>דיווחים לא זמינים</span>');
   if (st.grid?.fetched) parts.push(`<span>תחזית מ-<span class="lat">${zh(Math.floor(st.grid.fetched / 3600) * 3600)}</span>${st.grid.source === 'direct' ? ' (רשת גסה)' : ''}</span>`);
   else if (st.updated) parts.push(`<span>תחזית ${fHour.format(st.updated)}</span>`);
