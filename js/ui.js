@@ -1,0 +1,143 @@
+// Controls around the map: toolbar and search, the layers panel (desktop), layer chips and the
+// layer sheet (phone), and the altitude tape.
+import { ALTS, STATIONS, PLACES } from './config.js';
+import { st, actions, saveLayers } from './state.js';
+import { $, esc, cssVar, store } from './util.js';
+import { ic } from './icons.js';
+import { GROUPS, LAYERS, setOpacity, radarState, altHe } from './layers.js';
+import { SCALES } from './scales.js';
+
+const anyAlt = () => [...st.on].some(id => LAYERS[id]?.alt);
+
+// ---------- toolbar
+export function renderTools() {
+  const themeHe = { auto: 'אוטומטי', day: 'יום', night: 'לילה' }[st.theme];
+  $('tools').innerHTML =
+    `<label class="search">${ic('search')}<input id="q" type="search" placeholder="חיפוש שדה או מקום" autocomplete="off" aria-label="חיפוש שדה או מקום"><div class="qres" id="qres" hidden></div></label><div class="vsep"></div>` +
+    `<button class="tb${st.route ? ' on' : ''}" id="tRoute" type="button">${ic('route')}נתיב טיסה</button>` +
+    `<button class="tb${st.sheet === 'board' ? ' on' : ''}" id="tBoard" type="button">${ic('board')}טבלת שדות</button>` +
+    `<button class="tb${st.sheet === 'events' ? ' on' : ''}" id="tEvents" type="button">${ic('events')}אזהרות ותופעות</button><div class="vsep"></div>` +
+    `<button class="tb" id="tTheme" type="button" title="ערכת צבעים: ${themeHe}">${ic('theme')}<small>${themeHe}</small></button>` +
+    `<button class="tb" id="tInfo" type="button" title="מידע ומקורות">${ic('info')}</button>`;
+  $('tRoute').onclick = () => actions.toggleRoute();
+  $('tBoard').onclick = () => actions.openSheet(st.sheet === 'board' ? null : 'board');
+  $('tEvents').onclick = () => actions.openSheet(st.sheet === 'events' ? null : 'events');
+  $('tInfo').onclick = () => actions.openSheet(st.sheet === 'info' ? null : 'info');
+  $('tTheme').onclick = () => actions.cycleTheme();
+  initSearch($('q'), $('qres'));
+}
+
+// Search over airfields (name or ICAO) and places.
+function initSearch(inp, res) {
+  const items = [
+    ...STATIONS.filter(s => s.id.startsWith('LL')).map((s, k) => ({ he: s.he, sub: s.id, lat: s.lat, lon: s.lon, k: STATIONS.indexOf(s) })),
+    ...PLACES.map(([he, lat, lon]) => ({ he, sub: '', lat, lon, k: null })),
+  ];
+  let hits = [], sel = 0;
+  const show = () => {
+    const q = inp.value.trim().toLowerCase();
+    hits = q ? items.filter(x => x.he.includes(q) || x.sub.toLowerCase().includes(q)).slice(0, 8) : [];
+    sel = 0;
+    res.hidden = !hits.length;
+    res.innerHTML = hits.map((x, j) => `<div class="qi${j === sel ? ' on' : ''}" data-j="${j}">${esc(x.he)} <span class="code">${esc(x.sub)}</span></div>`).join('');
+  };
+  const go = x => { if (!x) return; inp.value = ''; res.hidden = true; inp.blur(); actions.openPoint(x.lat, x.lon, x.k, { fly: true }); };
+  inp.oninput = show;
+  inp.onkeydown = e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(1, hits.length); res.querySelectorAll('.qi').forEach((el, j) => el.classList.toggle('on', j === sel)); e.preventDefault(); }
+    else if (e.key === 'Enter') { go(hits[sel]); e.preventDefault(); }
+    else if (e.key === 'Escape') { inp.value = ''; res.hidden = true; inp.blur(); }
+  };
+  res.onmousedown = e => { const el = e.target.closest('.qi'); if (el) { e.preventDefault(); go(hits[+el.dataset.j]); } };
+  inp.onblur = () => setTimeout(() => { res.hidden = true; }, 150);
+}
+
+// ---------- layers
+function legend(id) {
+  const L = LAYERS[id];
+  let h = '';
+  if (L.opts) h += `<div class="seg" role="group">${L.opts.map(([v, t]) => `<button type="button" data-o="${v}" class="${(st.opt[id] || L.opts[0][0]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  if (id === 'clouds') h += `<div class="lg" style="background:linear-gradient(to left,rgba(${cssVar('--cloud')},.08),rgba(${cssVar('--cloud')},${Math.min(1, +cssVar('--cloudA') * 1.25)}))"></div><div class="lgl"><span>מעט</span><span>מפוזר</span><span>שבור</span><span>מעונן</span></div>`;
+  const sc = L.scale ? SCALES[L.scale] : id === 'wind' && st.opt.wind === 'color' ? SCALES.wspd : null;
+  if (sc && sc.lg.length) h += `<div class="lg">${sc.lg.map(([c]) => `<i style="background:${c}"></i>`).join('')}</div><div class="lgl">${sc.lg.map(([, t]) => `<span class="lat">${t}</span>`).join('')}</div><div class="unit">${sc.unit}</div>`;
+  if (L.note) h += `<div class="unit">${L.note}</div>`;
+  if (id === 'radar') { const r = radarState(); if (r === 'error') h += '<div class="unit warn">שירות המכ"ם לא זמין כרגע</div>'; }
+  if (L.fade) h += `<label class="op">עוצמה<input type="range" min="20" max="100" step="5" value="${Math.round((st.opacity[id] ?? 1) * 100)}" data-op="${id}" aria-label="עוצמת ${L.he}"></label>`;
+  return h ? `<div class="sub" data-sub="${id}">${h}</div>` : '';
+}
+
+export function renderLayers() {
+  $('layers').innerHTML = `<div class="lh">שכבות במפה</div>` + GROUPS.map(([g, ids]) =>
+    `<div class="gh">${g}<span>${ids.filter(i => st.on.has(i)).length} מתוך ${ids.length}</span></div>` +
+    ids.map(id => {
+      const L = LAYERS[id], on = st.on.has(id);
+      return `<div class="lr ${on ? 'on' : 'off'}" role="switch" aria-checked="${on}" tabindex="0" data-id="${id}">${ic(L.icon)}<span class="n">${L.he}${on && L.alt ? `<small>${altHe(st.alt)}</small>` : ''}</span><span class="sw"></span></div>` + (on ? legend(id) : '');
+    }).join('')).join('');
+  wireLayerControls($('layers'));
+  renderChips();
+  if ($('lsheet').classList.contains('open')) renderLSheet();
+  renderTape();
+}
+
+function wireLayerControls(root) {
+  root.querySelectorAll('[data-id]').forEach(el => {
+    const go = () => toggle(el.dataset.id);
+    el.onclick = go;
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  });
+  root.querySelectorAll('[data-sub]').forEach(sub => {
+    const id = sub.dataset.sub;
+    sub.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => { st.opt[id] = b.dataset.o; saveLayers(); renderLayers(); actions.drawMap(); }; });
+    sub.querySelectorAll('[data-op]').forEach(r => {
+      r.oninput = () => { st.opacity[id] = +r.value / 100; setOpacity(id, st.opacity[id]); };
+      r.onchange = saveLayers;
+    });
+  });
+}
+
+export function toggle(id, on = !st.on.has(id)) {
+  on ? st.on.add(id) : st.on.delete(id);
+  saveLayers();
+  renderLayers();
+  actions.drawMap();
+}
+
+// ---------- phone: chips and layer sheet
+const CHIP_IDS = ['clouds', 'wind', 'ts', 'precip', 'types', 'sigmet', 'fields', 'turb', 'ice', 'vis', 'base', 'temp'];
+export function renderChips() {
+  const ids = [...CHIP_IDS.filter(i => st.on.has(i)), ...CHIP_IDS.filter(i => !st.on.has(i))];
+  $('lchips').innerHTML = `<button type="button" class="chip all" id="chipAll">${ic('layers')}כל השכבות</button>` +
+    ids.map(id => `<button type="button" class="chip ${st.on.has(id) ? 'on' : ''}" data-c="${id}">${ic(LAYERS[id].icon)}${LAYERS[id].he}</button>`).join('');
+  $('chipAll').onclick = () => { $('lsheet').classList.add('open'); renderLSheet(); actions.closeOthers('lsheet'); };
+  $('lchips').querySelectorAll('[data-c]').forEach(b => { b.onclick = () => toggle(b.dataset.c); });
+}
+
+export function renderLSheet() {
+  $('lsheet').innerHTML = `<div class="hd"><h3>שכבות במפה</h3><button type="button" class="x" id="lsx" aria-label="סגירה">×</button></div>` +
+    GROUPS.map(([g, ids]) => `<div class="gh">${g}</div><div class="tiles">${ids.map(id => `<button type="button" class="tile ${st.on.has(id) ? 'on' : ''}" data-t="${id}">${ic(LAYERS[id].icon)}${LAYERS[id].he}</button>`).join('')}</div>` +
+      ids.filter(id => st.on.has(id)).map(id => legend(id).replace('class="sub"', `class="sub m"`)).join('')).join('');
+  $('lsx').onclick = () => $('lsheet').classList.remove('open');
+  $('lsheet').querySelectorAll('[data-t]').forEach(b => { b.onclick = () => toggle(b.dataset.t); });
+  wireLayerControls($('lsheet'));
+}
+
+// ---------- altitude tape
+export function renderTape() {
+  const a = st.alt, A = ALTS[a];
+  const unit = A.ft >= 18000 ? '' : ' ft';
+  $('tape').classList.toggle('idle', !anyAlt());
+  $('tape').innerHTML = `<button type="button" class="tup" aria-label="גבוה יותר">▲</button>` +
+    `<div class="rail" role="listbox" aria-label="גובה">${ALTS.map((x, k) => `<button type="button" class="st${k === a ? ' cur' : ''}" data-a="${k}" role="option" aria-selected="${k === a}">${x.he}</button>`).join('')}</div>` +
+    `<button type="button" class="tdn" aria-label="נמוך יותר">▼</button>` +
+    `<div class="read" id="tread"><span class="lat">${A.p ? A.he + unit : 'קרקע'}</span>${A.p ? `<small class="lat">${A.p}hPa</small>` : ''}</div>`;
+  $('tape').querySelectorAll('[data-a]').forEach(b => { b.onclick = () => actions.setAlt(+b.dataset.a); });
+  $('tape').querySelector('.tup').onclick = () => actions.setAlt(st.alt + 1);
+  $('tape').querySelector('.tdn').onclick = () => actions.setAlt(st.alt - 1);
+  requestAnimationFrame(() => {
+    const s = $('tape').querySelector('.st.cur'), r = $('tread');
+    if (s && r && getComputedStyle(s).visibility !== 'hidden') r.style.top = (s.offsetTop + s.offsetHeight / 2 - r.offsetHeight / 2) + 'px';
+    else if (r) r.style.top = '';
+  });
+}
+
+export { store };

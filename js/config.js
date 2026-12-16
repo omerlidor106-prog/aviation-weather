@@ -26,8 +26,6 @@ export const TABLE_LEVELS = [925, 850, 700, 500, 300, 250];
 export const SURFACE_VARS = ['temperature_2m', 'dew_point_2m', 'relative_humidity_2m', 'wind_speed_10m', 'wind_direction_10m',
   'wind_gusts_10m', 'visibility', 'weather_code', 'cape', 'precipitation', 'freezing_level_height', 'pressure_msl'];
 export const DAILY_VARS = ['sunrise', 'sunset'];
-// Variables requested for each cloud-grid point.
-export const GRID_VARS = ['cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'weather_code'];
 
 // Models compared for the selected station (how sure the forecast is).
 // ECMWF and ICON give no visibility; only GFS does.
@@ -39,15 +37,50 @@ export const MODELS = [
 export const MODEL_VARS = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'wind_speed_10m', 'wind_direction_10m',
   'wind_gusts_10m', 'precipitation', 'weather_code', 'cape', 'visibility'];
 
-// Cloud grid over Israel (degrees). End values are slightly past the last point on purpose.
-// Starts over the sea (33.9°E) so clouds coming in from the west are visible.
-export const GRID = { lat0: 29.4, lat1: 33.46, lon0: 33.9, lon1: 35.95, step: 0.25 };
+// Forecast grid for the map, prepared four times a day by .github/workflows/grid.yml
+// (tools/fetch-grid.mjs uses the same numbers). Points from the south-west corner, row by row.
+export const GRIDX = { lat0: 29.0, lon0: 33.25, step: 0.25, ny: 20, nx: 15 }; // 29.0–33.75 N, 33.25–36.75 E
+export const GRID_LEVELS = [925, 850, 700, 600, 500, 400, 300, 250];
+export const GRID_SURFACE = ['cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'visibility', 'precipitation',
+  'weather_code', 'cape', 'freezing_level_height', 'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m',
+  'pressure_msl', 'temperature_2m', 'dew_point_2m'];
+// If grid.json is not there, the browser fetches every second point itself (0.5°).
+export const GRID_FALLBACK_EVERY = 2;
+
+// The altitude tape: pressure level and the height it stands for (ft, standard atmosphere).
+export const ALTS = [
+  { p: 0, ft: 0, he: 'קרקע' }, { p: 925, ft: 2500, he: '2,500' }, { p: 850, ft: 5000, he: '5,000' },
+  { p: 700, ft: 10000, he: '10,000' }, { p: 600, ft: 14000, he: 'FL140' }, { p: 500, ft: 18000, he: 'FL180' },
+  { p: 400, ft: 24000, he: 'FL240' }, { p: 300, ft: 30000, he: 'FL300' }, { p: 250, ft: 34000, he: 'FL340' },
+];
+
+// Basemap: own terrain images (assets/terrain-*.jpg, Natural Earth + Mapzen terrain tiles)
+// and an elevation grid for route profiles (assets/elev.bin, int16 metres, rows from the south).
+export const BASEMAP = {
+  terrainBounds: [[28.2, 31.6], [35.0, 38.0]],
+  elev: { lat0: 28.2, lon0: 31.6, step: 0.02, ny: 341, nx: 321 },
+  view: [[29.45, 33.7], [33.35, 36.0]],
+};
+
+// Places for the search box (fields are added from STATIONS).
+export const PLACES = [
+  ['תל אביב', 32.08, 34.78], ['ירושלים', 31.78, 35.21], ['חיפה', 32.80, 35.0], ['באר שבע', 31.25, 34.79],
+  ['אילת', 29.56, 34.95], ['טבריה', 32.79, 35.53], ['דימונה', 31.07, 35.03], ['מצפה רמון', 30.61, 34.80],
+  ['נתניה', 32.33, 34.86], ['אשדוד', 31.80, 34.65], ['עכו', 32.93, 35.08], ['ים המלח', 31.50, 35.47],
+];
+// City names shown on the map.
+export const CITIES = [['ירושלים', 31.78, 35.21], ['תל אביב', 32.08, 34.78], ['טבריה', 32.79, 35.53], ['דימונה', 31.07, 35.03], ['עמאן', 31.95, 35.93]];
+
+// Route tool defaults.
+export const ROUTE = { tasKt: 120, altFt: 6000, sampleNm: 1.5, topFt: 16000 };
 
 export const API = {
   forecast: 'https://api.open-meteo.com/v1/forecast',
   airQuality: 'https://air-quality-api.open-meteo.com/v1/air-quality',
   // Real METAR/TAF/SIGMET, published every 15 minutes by .github/workflows/obs.yml.
   obs: 'https://raw.githubusercontent.com/omerlidor106-prog/aviation-weather/obs-data/obs.json',
+  grid: 'https://raw.githubusercontent.com/omerlidor106-prog/aviation-weather/grid-data/grid.json',
+  radar: 'https://api.rainviewer.com/public/weather-maps.json',
   // Direct source, tried as a second option (browsers usually block it).
   metar: 'https://aviationweather.gov/api/data/metar',
   taf: 'https://aviationweather.gov/api/data/taf',
@@ -61,15 +94,7 @@ export const REFRESH_MS = 60 * 60 * 1000; // forecast refresh
 export const OBS_REFRESH_MS = 10 * 60 * 1000; // real reports refresh
 export const PLAY_MS = 900;               // animation step
 
-export const MAP = {
-  bounds: [[29.35, 33.95], [33.45, 36.05]],
-  // OpenStreetMap standard tiles (no key). Darkened in CSS with --map-filter.
-  tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  maxZoom: 12,
-  detailZoom: 8,          // at this zoom and above, station plots show more
-  cloudPx: 24,            // cloud image pixels per grid step (smooth field)
-};
+export const MAP = { maxZoom: 11, minZoom: 6 };
 
 export const FT = 3.28084; // feet per metre
 

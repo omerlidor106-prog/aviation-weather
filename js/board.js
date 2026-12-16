@@ -1,4 +1,4 @@
-// Airport board: one row per station for the selected hour, plus the latest real report.
+// Airfield table (side sheet): one row per airfield for the selected hour, plus the latest real report.
 import { st, actions } from './state.js';
 import { $, esc, pad } from './util.js';
 import { snap, windTxt, visHe } from './analysis.js';
@@ -17,7 +17,7 @@ export function renderBoard() {
       : '<span class="sub">—</span>';
     const rw = !r ? '—' : r.calm ? 'שקט' : `${esc(r.end)} <small>${r.tail ? 'גב ' + -r.head : 'צד ' + r.cross}${r.gustCross != null && r.gustCross > r.cross ? '/' + r.gustCross : ''}</small>`;
     const flags = [x.shear.turb ? 'TURB' : '', x.shear.llws ? 'WS' : '', x.ice ? 'ICE' : '', x.fog ? 'FG?' : ''].filter(Boolean).join(' ');
-    return `<tr class="${st.sel === k ? 'on' : ''}" data-k="${k}" tabindex="0" role="button">
+    return `<tr class="${st.point && st.point.k === k ? 'on' : ''}" data-k="${k}" tabindex="0" role="button">
       <td><b>${esc(s.he)}</b> <span class="code sub">${esc(s.id)}</span></td>
       <td><span class="pill c-${x.cat.toLowerCase()}">${x.cat}</span>${x.night ? '<span class="moon" title="לילה">☾</span>' : ''}</td>
       <td class="code">${windTxt(x.d, x.sp, x.g)}</td>
@@ -29,7 +29,7 @@ export function renderBoard() {
   }).join('');
   el.innerHTML = `<thead><tr><th>שדה</th><th>קטגוריה</th><th>רוח</th><th class="hide-s">ראות</th><th>עננים</th><th class="hide-s">מסלול · רוח</th><th class="hide-s">סיכונים</th><th>נצפה</th></tr></thead><tbody>${rows}</tbody>`;
   el.querySelectorAll('tbody tr').forEach(tr => {
-    const go = () => actions.select(+tr.dataset.k, { pan: true });
+    const go = () => { const s = st.S[+tr.dataset.k]; actions.openPoint(s.lat, s.lon, +tr.dataset.k, { fly: true }); };
     tr.onclick = go;
     tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
   });

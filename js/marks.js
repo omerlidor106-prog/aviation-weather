@@ -3,58 +3,59 @@
 // Keep the numbers stable: add new parts at the end, and never reuse a removed number.
 // The same list is in docs/PARTS.md.
 
+// Parts 1–45 belonged to the earlier layout (kept in classic/) and are not reused.
 export const PARTS = [
-  // header
-  { n: 1, sel: 'header h1', name: 'כותרת האתר' },
-  { n: 2, sel: '#meta', name: 'שעת העדכון' },
-  { n: 3, sel: '#reload', name: 'כפתור "רענון עכשיו"' },
-  { n: 4, sel: '.disc', name: 'פס האזהרה' },
-  // time bar
-  { n: 5, sel: '.timebar', left: true, name: 'סרגל הזמן (כולו)' },
-  { n: 6, sel: '#tlabel', name: 'תצוגת השעה והתאריך' },
-  { n: 7, sel: '#prev', name: 'כפתור שעה קודמת' },
-  { n: 8, sel: '#slider', name: 'מחוון הזמן' },
-  { n: 9, sel: '#next', name: 'כפתור שעה הבאה' },
-  { n: 10, sel: '#play', name: 'כפתור "הפעלה"' },
-  { n: 11, sel: '#nowb', name: 'כפתור "עכשיו"' },
-  // map
-  { n: 12, sel: '#mapwrap', left: true, name: 'המפה (כולה)' },
-  { n: 13, sel: '.leaflet-control-zoom', name: 'כפתורי הגדלה והקטנה' },
-  { n: 14, sel: '.mapctl [data-m=all]', name: 'כפתור "כל השכבות"' },
-  { n: 15, sel: '.mapctl [data-m=low]', name: 'כפתור "עננים נמוכים"' },
-  { n: 16, sel: '.mapctl [data-m=mid]', name: 'כפתור "בינוניים"' },
-  { n: 17, sel: '.mapctl [data-m=high]', name: 'כפתור "גבוהים"' },
-  { n: 18, sel: '#labels', name: 'כפתור "שמות שדות"' },
-  { n: 19, sel: '.legend', name: 'המקרא' },
-  { n: 20, sel: '.cloud-ov', name: 'שטח העננים על המפה' },
-  { n: 21, sel: '.stw', name: 'סימון שדה תעופה על המפה' },
-  { n: 22, sel: '.leaflet-control-attribution', name: 'קרדיט המפה' },
-  // station panel
-  { n: 23, sel: '#panel', left: true, name: 'חלונית השדה (כולה)' },
-  { n: 24, sel: '#stpick', name: 'שם השדה (ובחירת שדה)' },
-  { n: 25, sel: '#panel .pill', name: 'קטגוריית הטיסה' },
-  { n: 26, sel: '#panel .model-metar', name: 'מחרוזת METAR מחושבת מהמודל' },
-  { n: 27, sel: '#prof', name: 'פרופיל העננים (הגרף)' },
-  { n: 28, sel: '#panel .facts', name: 'משבצות הנתונים' },
-  { n: 29, sel: '#panel table', name: 'טבלת רוחות בגובה' },
-  { n: 30, sel: '#strip', name: 'פס קטגוריות 48 שעות' },
-  { n: 31, sel: '#panel .h-obs', name: 'דיווח אמיתי עכשיו (METAR)' },
-  // significant weather
-  { n: 32, sel: '#events h2', name: 'כותרת האזהרות והתופעות' },
-  { n: 33, sel: '#chips', name: 'תגיות הסינון' },
-  { n: 34, sel: '#evlist', name: 'רשימת התופעות' },
-  { n: 35, sel: '#evlist .ev', name: 'שורת תופעה' },
-  { n: 36, sel: 'footer', name: 'הכיתוב בתחתית הדף' },
-  // added in the overhaul
-  { n: 37, sel: '#board', left: true, name: 'לוח שדות (כולו)' },
-  { n: 38, sel: '#boardtbl tbody tr', name: 'שורת שדה בלוח' },
-  { n: 39, sel: '#ovstrip', name: 'פס סקירת 48 שעות (מתחת למחוון)' },
-  { n: 40, sel: '#panel .rwy', name: 'מסלול מיטבי ורוח צד' },
-  { n: 41, sel: '#panel .taf', name: 'תחזית TAF' },
-  { n: 42, sel: '#panel .h-model', name: 'כותרת תחזית המודל לשעה' },
-  { n: 43, sel: '#panel .agree', name: 'השוואת מודלים' },
-  { n: 44, sel: '#panel .mrow', name: 'פסי עננות לפי מודל' },
-  { n: 45, sel: '#sigmets', name: 'SIGMET פעילים' },
+  // כותרת וכלים
+  { n: 46, sel: '.brand', name: 'כותרת האתר' },
+  { n: 47, sel: '#meta', name: 'זמני העדכון (דיווחים ותחזית)' },
+  { n: 48, sel: '#tools', name: 'סרגל הכלים (כולו)' },
+  { n: 49, sel: '.search', name: 'חיפוש שדה או מקום' },
+  { n: 50, sel: '#tRoute', name: 'כפתור "נתיב טיסה"' },
+  { n: 51, sel: '#tBoard', name: 'כפתור "טבלת שדות"' },
+  { n: 52, sel: '#tEvents', name: 'כפתור "אזהרות ותופעות"' },
+  { n: 53, sel: '#tTheme', name: 'כפתור ערכת צבעים (יום/לילה)' },
+  { n: 54, sel: '#tInfo', name: 'כפתור מידע' },
+  // שכבות
+  { n: 55, sel: '#layers', left: true, name: 'חלונית השכבות (כולה)' },
+  { n: 56, sel: '#layers .lr', name: 'שורת שכבה עם מתג' },
+  { n: 57, sel: '#layers .seg', name: 'בחירת אפשרות בתוך שכבה' },
+  { n: 58, sel: '#layers .lg', name: 'מקרא צבעים של שכבה' },
+  { n: 59, sel: '#layers .op', name: 'מחוון שקיפות' },
+  // גובה וזמן
+  { n: 60, sel: '#tape', name: 'סרגל הגובה' },
+  { n: 61, sel: '#tread', name: 'הגובה הנבחר' },
+  { n: 62, sel: '#time', left: true, name: 'סרגל הזמן (כולו)' },
+  { n: 63, sel: '#tlabel', name: 'השעה הנבחרת' },
+  { n: 64, sel: '#ovstrip', name: 'פס קטגוריות הטיסה לכל שעה' },
+  { n: 65, sel: '#nights', name: 'סימון שעות הלילה' },
+  { n: 66, sel: '#time .ctrl', name: 'כפתורי הזמן (קודם, הפעלה, הבא, עכשיו)' },
+  // המפה
+  { n: 67, sel: '#map', left: true, name: 'המפה (כולה)' },
+  { n: 68, sel: '.wx-img', name: 'שכבת צבע על המפה (למשל עננים)' },
+  { n: 69, sel: '.ty-lbl', name: 'תווית סוג ענן, בסיס וצמרות' },
+  { n: 70, sel: '.sw-lbl', name: 'אזור סופות רעמים (CB)' },
+  { n: 71, sel: '.barb', name: 'חץ רוח' },
+  { n: 72, sel: '.fm i', name: 'סימון שדה תעופה' },
+  { n: 73, sel: '.sig-lbl', name: 'אזהרת SIGMET על המפה' },
+  { n: 74, sel: '.city', name: 'שם עיר' },
+  { n: 75, sel: '.leaflet-control-attribution', name: 'קרדיט המפה' },
+  // השמיים מעל נקודה
+  { n: 76, sel: '#col', left: true, name: 'חלונית "השמיים מעל" (כולה)' },
+  { n: 77, sel: '#col .obs', name: 'דיווח אמיתי ותחזית שדה (METAR, TAF)' },
+  { n: 78, sel: '#col .kv', name: 'ערכים עיקריים (תקרה, ראות, רוח, מפלס האפס)' },
+  { n: 79, sel: '#col .cl', name: 'טבלת שכבות העננים' },
+  { n: 80, sel: '#col .agree', name: 'הסכמה בין המודלים' },
+  { n: 81, sel: '#mg', name: 'גרף 48 השעות (גובה מול זמן)' },
+  // נתיב ותצוגות צד
+  { n: 82, sel: '#xs', left: true, name: 'חלונית הנתיב (כולה)' },
+  { n: 83, sel: '#xs .sum', name: 'סיכום הנתיב' },
+  { n: 84, sel: '#xsv', name: 'חתך הגובה לאורך הנתיב' },
+  { n: 85, sel: '#sheet', left: true, name: 'חלונית צד: טבלת שדות, אזהרות או מידע' },
+  // טלפון
+  { n: 86, sel: '#lchips', name: 'שורת השכבות בטלפון' },
+  { n: 87, sel: '#lsheet', name: 'חלונית השכבות בטלפון' },
+  { n: 88, sel: '.mbtns', name: 'כפתורי הכותרת בטלפון' },
+  { n: 89, sel: '#status', name: 'הודעת מצב (טעינה או תקלה)' },
 ];
 
 export const marksRequested = () => new URLSearchParams(location.search).has('marks');
@@ -87,7 +88,7 @@ export function initMarks() {
       const r = el && el.getBoundingClientRect();
       if (!r || (!r.width && !r.height)) { b.hidden = true; return; }
       // Inside the map or the scrolling panel, show the badge only while its corner is in view there.
-      const box = el.closest && el.closest('#panel, #mapwrap');
+      const box = el.closest && el.closest('#col, #sheet, #layers, #lsheet, #map');
       let top = r.top, right = p.left ? r.left + 16 : r.right; // whole areas: badge on the left corner
       if (box && box !== el) {
         const c = box.getBoundingClientRect();

@@ -1,91 +1,64 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" data-t="night">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>מזג אוויר לתעופה – ישראל</title>
-<meta name="description" content="מזג אוויר לתעופה בישראל: דיווחי METAR/TAF אמיתיים, עננים בשכבות, רוח צד למסלול, מערבולות, השוואת מודלים ותופעות משמעותיות.">
-<meta name="theme-color" content="#0b111a">
+<title>מזג אוויר לטיסה · ישראל</title>
+<meta name="description" content="מזג אוויר לטיסה בישראל על מפה: עננים לפי גובה, סוגים, בסיסים וצמרות, רוח, סופות, מערבולות, קרח, דיווחי METAR ו-TAF, SIGMET וחתך לאורך נתיב.">
+<meta name="theme-color" content="#0B151D">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/ibm-plex-sans-hebrew-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-<header>
-  <h1>מזג אוויר לתעופה · ישראל</h1>
-  <div class="meta" id="meta">טוען…</div>
-  <div class="sp"></div>
-  <button id="reload" type="button" title="רענון עכשיו" aria-label="רענון עכשיו"><span class="ico">⟳</span><span class="txt">רענון</span></button>
+<div id="map" aria-label="מפת מזג האוויר. לחיצה על נקודה פותחת את השמיים מעליה."></div>
+
+<header class="pane brand">
+  <div>
+    <h1>מזג אוויר לטיסה</h1>
+    <div class="fresh" id="meta">טוען…</div>
+  </div>
+  <div class="mbtns">
+    <button type="button" id="mBoard" aria-label="טבלת שדות"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 10h18M3 14.5h18M9 5v14" stroke="currentColor" stroke-width="1.3"/></svg></button>
+    <button type="button" id="mEvents" aria-label="אזהרות ותופעות"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 10v4.5M12 17v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <button type="button" id="mInfo" aria-label="מידע"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5.5M12 7.5v.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+  </div>
 </header>
-<div class="disc">נתוני מודל מחושבים (Open-Meteo) ודיווחים מ-aviationweather.gov. אינו תחזית רשמית ואינו תחליף לתדריך או לשירות המטאורולוגי. לא לשימוש מבצעי.</div>
 
-<section class="timebar" aria-label="בחירת שעה">
-  <div class="tb-row">
-    <div id="tlabel">—</div>
-    <div class="tb-btns">
-      <button id="prev" type="button" aria-label="שעה קודמת" title="שעה קודמת (חץ שמאלה)">‹</button>
-      <button id="play" type="button" aria-label="הפעלה" title="הפעלה (רווח)">▶</button>
-      <button id="next" type="button" aria-label="שעה הבאה" title="שעה הבאה (חץ ימינה)">›</button>
-      <button id="nowb" type="button">עכשיו</button>
-    </div>
+<nav class="pane tools" id="tools" aria-label="כלים"></nav>
+<aside class="pane layers" id="layers" aria-label="שכבות במפה"></aside>
+<div class="chips" id="lchips" aria-label="שכבות"></div>
+<section class="pane lsheet" id="lsheet" aria-label="שכבות במפה"></section>
+<div class="tape" id="tape" aria-label="גובה"></div>
+
+<section class="pane time" id="time" aria-label="בחירת שעה">
+  <div class="now" id="tlabel"></div>
+  <div class="track">
+    <div class="cells" id="ovstrip"></div>
+    <div id="nights"></div>
+    <div class="thumb" id="thumb"></div>
+    <div class="ticks" id="ovticks"></div>
+    <input type="range" id="slider" min="0" max="47" value="0" aria-label="שעה">
   </div>
-  <div class="tl">
-    <input id="slider" type="range" min="0" max="47" value="0" aria-label="שעת תחזית">
-    <div id="ovstrip" class="ovstrip" title="הקטגוריה הגרועה ביותר בכל השדות, לפי שעה"></div>
-    <div id="ovticks" class="ovticks" aria-hidden="true"></div>
+  <div class="ctrl">
+    <button type="button" class="btn" id="prev" title="שעה קודמת" aria-label="שעה קודמת">‹</button>
+    <button type="button" class="btn pri" id="play" title="הפעלה (רווח)" aria-label="הפעלה">▶</button>
+    <button type="button" class="btn" id="next" title="שעה הבאה" aria-label="שעה הבאה">›</button>
+    <button type="button" class="btn" id="nowb">עכשיו</button>
   </div>
 </section>
 
-<main>
-  <div class="col-main">
-    <div id="mapwrap">
-      <div id="map" dir="ltr"></div>
-      <div class="mapctl" role="group" aria-label="שכבות עננים">
-        <button type="button" data-m="all">כל השכבות</button>
-        <button type="button" data-m="low">עננים נמוכים</button>
-        <button type="button" data-m="mid">בינוניים</button>
-        <button type="button" data-m="high">גבוהים</button>
-        <button type="button" id="labels" aria-pressed="false">שמות שדות</button>
-      </div>
-      <div class="legend">
-        <div class="row"><span><i class="c-vfr"></i>VFR</span><span><i class="c-mvfr"></i>MVFR</span><span><i class="c-ifr"></i>IFR</span><span><i class="c-lifr"></i>LIFR</span></div>
-        <div class="row bands" id="legend-bands" data-m="all"><span class="bt">כיסוי עננים:</span><span><i class="b1"></i>FEW</span><span><i class="b2"></i>SCT</span><span><i class="b3"></i>BKN</span><span><i class="b4"></i>OVC</span></div>
-        <div class="row extra"><span data-for="all">מוצג כיסוי כולל, כל הגבהים</span><span data-for="one" hidden>מוצגת שכבה אחת בלבד</span><span><i class="c-ts"></i>סופת רעמים</span><span><i class="c-sig"></i>SIGMET</span></div>
-        <div class="row extra"><span><i class="c-ring"></i>טבעת: הדיווח האמיתי האחרון</span></div>
-      </div>
-      <div id="status">טוען נתוני מזג אוויר…</div>
-    </div>
-    <section id="board" aria-labelledby="board-h">
-      <h2 id="board-h">לוח שדות</h2>
-      <div class="sub">התחזית לשעה שנבחרה. העמודה "נצפה" היא הדיווח האמיתי האחרון. לחיצה על שורה פותחת את השדה.</div>
-      <div class="tblwrap"><table id="boardtbl" class="board"></table></div>
-    </section>
-  </div>
-  <aside id="panel" aria-live="polite"><p class="sub">טוען…</p></aside>
-</main>
+<section class="pane col" id="col" aria-live="polite"></section>
+<section class="pane sheet" id="sheet"></section>
+<section class="pane xs" id="xs"></section>
+<div class="pane status" id="status" role="status" hidden></div>
 
-<section id="events">
-  <h2>אזהרות ותופעות משמעותיות</h2>
-  <div id="sigmets"></div>
-  <div class="sub">תחזית ל-24 השעות הקרובות. לחיצה על תגית מסתירה או מציגה סוג. לחיצה על שורה מעבירה לשעה ולשדה.</div>
-  <div class="chips" id="chips"></div>
-  <div id="evlist"></div>
-</section>
-
-<footer>
-  <p>נתוני מזג אוויר: <a href="https://open-meteo.com/">Open-Meteo.com</a> (רישיון CC BY 4.0), מודל Best match, והשוואה בין ECMWF, GFS ו-ICON. אבק: Open-Meteo Air Quality (CAMS).
-  דיווחי METAR, TAF ו-SIGMET: <a href="https://aviationweather.gov/">aviationweather.gov</a>. כיווני מסלולים: OurAirports. מפה: © OpenStreetMap contributors.</p>
-  <p>גובהי עננים מחושבים מכיסוי עננים במפלסי לחץ, ולכן הם הערכה גסה. סוג הענן, המערבולות, גזירת הרוח והערפל מוסקים מנתוני המודל ואינם תצפית.
-  קיצורי מקלדת: חצים לשינוי שעה, רווח להפעלה, Home לעכשיו.</p>
-</footer>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

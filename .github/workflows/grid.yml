@@ -1,0 +1,31 @@
+# Four times a day (after each new model run is out): fetch the forecast grid for the map and
+# publish grid.json on the grid-data branch (one commit, replaced each time).
+name: Forecast grid
+on:
+  schedule:
+    - cron: '41 3,9,15,21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: grid
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/fetch-grid.mjs
+      - name: Publish to grid-data
+        run: |
+          mkdir pub && mv grid.json pub/ && cd pub
+          git init -q -b grid-data
+          git config user.name "grid-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add grid.json
+          git commit -q -m "Grid $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" grid-data

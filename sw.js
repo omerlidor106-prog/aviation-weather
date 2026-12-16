@@ -1,10 +1,17 @@
 // Offline helper: the app's own files and the map library are fetched from the network first
-// and kept as a backup copy for offline use. Weather data and map tiles are never cached here,
+// and kept as a backup copy for offline use. Weather data and radar tiles are never cached here,
 // so the app never shows old weather as if it were new.
-const CACHE = 'avwx-v1';
+const CACHE = 'avwx-v2';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'icons/icon-192.png',
+  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
+  'assets/base.geojson', 'assets/terrain-night.jpg', 'assets/terrain-day.jpg', 'assets/elev.bin',
+  'fonts/ibm-plex-sans-hebrew-hebrew-400-normal.woff2', 'fonts/ibm-plex-sans-hebrew-hebrew-500-normal.woff2', 'fonts/ibm-plex-sans-hebrew-hebrew-600-normal.woff2',
+  'fonts/ibm-plex-sans-hebrew-latin-400-normal.woff2', 'fonts/ibm-plex-sans-hebrew-latin-500-normal.woff2', 'fonts/ibm-plex-sans-hebrew-latin-600-normal.woff2',
+  'fonts/ibm-plex-mono-latin-400-normal.woff2', 'fonts/ibm-plex-mono-latin-500-normal.woff2',
   'js/main.js', 'js/config.js', 'js/util.js', 'js/state.js', 'js/data.js', 'js/metar.js', 'js/analysis.js',
-  'js/map.js', 'js/panel.js', 'js/board.js', 'js/timeline.js', 'js/events.js', 'js/marks.js'];
+  'js/grid.js', 'js/contour.js', 'js/raster.js', 'js/scales.js', 'js/basemap.js', 'js/layers.js', 'js/icons.js',
+  'js/ui.js', 'js/timeline.js', 'js/column.js', 'js/route.js', 'js/routecalc.js', 'js/sheets.js', 'js/theme.js',
+  'js/board.js', 'js/events.js', 'js/marks.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
@@ -15,7 +22,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  const mine = u.origin === location.origin, lib = u.hostname === 'cdnjs.cloudflare.com' || u.hostname.endsWith('fonts.googleapis.com') || u.hostname.endsWith('fonts.gstatic.com');
+  const mine = u.origin === location.origin, lib = false;
   if (e.request.method !== 'GET' || !(mine || lib)) return;
   e.respondWith(fetch(e.request).then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }

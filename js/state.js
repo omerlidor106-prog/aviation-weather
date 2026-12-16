@@ -2,21 +2,28 @@
 import { store } from './util.js';
 
 export const st = {
-  S: [],          // stations with aligned hourly data
-  G: [],          // cloud grid points with aligned hourly data
-  times: [],      // unix seconds, one per slider step
+  S: [],          // airfields with aligned hourly data
+  grid: null,     // forecast grid for the map layers (js/grid.js)
+  times: [],      // unix seconds, one per time step
   idx: 0,         // selected hour index
-  sel: null,      // selected station index
-  mode: store.get('mode', 'all'),     // cloud layer shown on the map
-  labels: store.get('labels', false), // full station plots on the map (off = dots only)
-  evOff: store.get('evOff', []),      // significant-event types hidden by the filter chips
-  obs: null,      // real reports: { source, fetched, stations, sigmets }
-  obsErr: false,
-  models: {},     // model comparison per station id: { times, data } or { error }
+  alt: store.get('alt', 2),             // index into ALTS (altitude tape)
+  on: new Set(store.get('layers', ['clouds', 'types', 'ts', 'wind', 'sigmet', 'fields'])),
+  opt: store.get('opt', { clouds: 'alt', wind: 'barb' }),
+  opacity: store.get('opacity', {}),    // per layer, 0.2..1
+  theme: store.get('theme', 'auto'),    // auto | day | night (auto follows the sun)
+  shown: 'night',                       // theme now on screen
+  point: null,    // open sky column: { lat, lon, k (airfield index) or null, s (forecast), loading }
+  sheet: null,    // open side sheet: 'board' | 'events' | 'info' | null
+  route: null,    // { pts: [[lat, lon, name]], tas, alt } while the route tool is open
+  evOff: store.get('evOff', []),
+  obs: null, obsErr: false,
+  models: {},
   loaded: false,
   updated: null,
   play: null,
 };
 
-// Filled in by main.js: select(k, opts), setIdx(i), render().
+export const saveLayers = () => { store.set('layers', [...st.on]); store.set('opt', st.opt); store.set('opacity', st.opacity); };
+
+// Filled in by main.js: setIdx(i), setAlt(a), render(), openPoint(lat, lon, k), openSheet(name), ...
 export const actions = {};

@@ -1,72 +1,57 @@
 # Aviation Weather – Israel
 
-אתר סקירת מזג אוויר לתעופה בישראל, מבוסס נתוני מודל: עננים בשכבות, רוחות בגובה, קטגוריות טיסה ותופעות משמעותיות.
+אתר מזג אוויר לטיסה בישראל: מפה מלאה עם שכבות מידע על השמיים, דיווחים אמיתיים ותחזית מודל.
 
 Live site: https://omerlidor106-prog.github.io/aviation-weather/
+(The earlier layout is kept at `classic/`.)
 
-> **Disclaimer.** Model-derived data (Open-Meteo). Not an official forecast and not a substitute for a
-> briefing, METAR/TAF or the Israel Meteorological Service. Not for operational use.
+> **Disclaimer.** Model-derived data (Open-Meteo) and automatic reports. Not an official forecast
+> and not a substitute for a briefing, NOTAM or the Israel Meteorological Service.
 
 ## What it shows
-- **Real observations first.** Latest METAR (raw + decoded, age, stale warning) and TAF for the
-  selected field, compared with the model for the same hour. Observed category rings on the map.
-- **Station board.** All 12 fields in one table: category, wind, visibility, clouds/ceiling,
-  best runway with crosswind, hazard flags (turbulence, wind shear, icing, fog) and observed category.
-- **Map** of Israel with a smooth cloud-cover field (total/low/mid/high), thunderstorm rings,
-  SIGMET polygons valid at the selected hour, and station dots or full plots ("שמות שדות").
-- **Time bar** with a 48-hour overview strip (worst category per hour, night shading, thunder),
-  play, local and Zulu time. Keyboard: ←/→ hour, space play, Home now.
-- **Station panel:** best runway with head/crosswind and tailwind, model METAR-style string,
-  layers, visibility, wind, T/Td/RH, QNH, density altitude, freezing level, cloud base (LCL),
-  CAPE, precipitation, icing, turbulence from vertical wind shear, low-level wind shear, fog risk,
-  dust, sunrise/sunset, cloud profile, upper winds with shear, and a 48-hour category strip.
-- **Model agreement:** ECMWF, GFS and ICON side by side for the hour, an agreement rating
-  (high/partial/low) and 48-hour cloud strips per model.
-- **Significant weather** in the next 24 hours, merged into time windows, with filter chips
-  (saved in the browser), plus active SIGMETs for the Tel Aviv FIR.
-- Installable as an app (manifest + service worker). Weather data is never cached.
+- **A full-screen map with layers** you switch on and off (right panel; chips and a sheet on phones):
+  - Sky: clouds at the selected altitude or low/mid/high/all, cloud type with base–top labels
+    (significant-weather style), lowest cloud base (flight-category colours), cloud tops.
+  - Precipitation and storms: model precipitation, observed radar (RainViewer, current hour only),
+    thunderstorm areas drawn as scalloped CB outlines with top/base.
+  - Wind and temperature: wind barbs (or speed colours) at altitude, temperature with isotherms,
+    freezing-level contours, sea-level pressure isobars.
+  - Hazards: turbulence (vertical wind shear) and icing at altitude, low-level wind shear,
+    visibility and fog, dust, SIGMET polygons valid at the selected hour.
+  - Aviation: airfields coloured by observed (or model) flight category, model flight-category field.
+- **Altitude tape** (surface to FL340): layers marked "at altitude" follow it. Keys ↑/↓.
+- **Time bar**: 48 hours, worst category per hour, night bars, thunderstorm marks. Keys ←/→, space, Home.
+- **The sky above any point**: tap anywhere. Real METAR/TAF at airfields, ceiling, visibility,
+  best runway and crosswind, freezing level, every cloud layer (type, cover, base–top), hazards,
+  agreement between ECMWF, GFS and ICON, and a 48-hour height–time chart.
+- **Route tool**: click points; cross-section along the route at your altitude and airspeed with
+  terrain, clouds, freezing level and icing, wind component, time in cloud and flight time
+  (the hour advances with the flight).
+- **Side sheets**: airfield table, SIGMETs and significant weather in the next 24 hours, information.
+- Day and night colours follow the sun (or choose). Installable as an app; weather is never cached.
 
 ## Data sources (free, no API key)
-- Forecast: [Open-Meteo](https://open-meteo.com/) Forecast API, "best match" model plus
-  ECMWF IFS 0.25°, GFS and ICON for comparison — CC BY 4.0, non-commercial use.
+- Forecast: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, non-commercial). The map grid
+  (0.25°, 29–33.75 N, 33.25–36.75 E, 8 pressure levels) is fetched four times a day by
+  `.github/workflows/grid.yml` and published as `grid.json` on the `grid-data` branch; if it is
+  missing, the browser fetches a coarser grid itself. Points and airfields are fetched directly.
 - Dust: Open-Meteo Air Quality API (CAMS).
-- Observations: [aviationweather.gov](https://aviationweather.gov/) data API (METAR, TAF,
-  international SIGMET). Browsers cannot read it directly (CORS), so the site first reads
-  `obs.json` from the `obs-data` branch of this repository (written by a scheduled job, when
-  enabled), then tries the API directly, and otherwise shows a link.
+- Observations: [aviationweather.gov](https://aviationweather.gov/) (METAR, TAF, SIGMET), published
+  every 15 minutes by `.github/workflows/obs.yml` as `obs.json` on the `obs-data` branch.
+- Radar: [RainViewer](https://www.rainviewer.com/api.html), when available.
+- Map: Natural Earth (land, borders, lakes) and Mapzen/AWS Terrain Tiles (hillshade and the
+  elevation grid for route profiles), prepared once and stored in `assets/`. Leaflet 1.9.4 in `vendor/`.
 - Runway headings: [OurAirports](https://ourairports.com/data/) (public domain).
-- Map: © OpenStreetMap contributors (darkened with a CSS filter), drawn with Leaflet 1.9.4 (cdnjs).
 
 ## Project layout
-```
-index.html            page markup
-manifest.webmanifest  app manifest; icons/ holds the app icons
-sw.js                 service worker: caches the app shell only, never weather data or tiles
-css/styles.css        all styles; colours, fonts and sizes are CSS variables in :root
-js/config.js          stations (with runways), levels, models, thresholds, API URLs, labels
-js/data.js            fetching and aligning forecast and model-comparison data
-js/metar.js           fetching and decoding METAR/TAF/SIGMET
-js/analysis.js        layers, ceiling, category, runway/crosswind, density altitude, shear,
-                      turbulence, icing, fog, model agreement, significant events
-js/map.js             Leaflet map, cloud field, station plots, SIGMET polygons
-js/board.js           all-stations board
-js/timeline.js        48-hour overview strip under the time slider
-js/panel.js           station panel, cloud profile, model comparison
-js/events.js          significant-weather list, filters, SIGMET list
-js/state.js           shared state
-js/util.js            small helpers (escaping, time formats, storage)
-js/main.js            start-up, time controls, keyboard, auto refresh
-js/marks.js           marking mode (?marks=1): numbered badges on every part of the screen
-docs/PARTS.md         the numbered list of screen parts (Hebrew)
-```
-Plain ES modules, no build step, no dependencies to install.
+See `CLAUDE.md` for the map of files. Plain ES modules, no build step, nothing to install.
 
 ## Run locally
-ES modules do not load from `file://`, so serve the folder:
 ```
-python3 -m http.server 8000
+npm run serve     # or: python3 -m http.server 8000
+npm test
 ```
-Then open http://localhost:8000/ in a browser.
+Then open http://localhost:8000/ (`?marks=1` shows the numbered screen parts, see `docs/PARTS.md`).
 
 ## Publishing
 GitHub Pages serves the `main` branch from the repository root. `.nojekyll` makes Pages serve the

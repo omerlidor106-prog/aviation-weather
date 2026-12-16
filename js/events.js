@@ -55,9 +55,9 @@ export function renderEvents() {
     : `<div class="none">${all.length ? 'כל הסוגים מוסתרים. לחץ על תגית כדי להציג אותה.' : 'לפי המודל אין תופעות משמעותיות בתחנות ב-24 השעות הקרובות.'}</div>`;
   const go = el => {
     const e = list[+el.dataset.j];
+    const s = st.S[e.k];
     actions.setIdx(e.start);
-    actions.select(e.k, { quiet: true, pan: true });
-    scrollTo({ top: 0, behavior: 'smooth' });
+    actions.openPoint(s.lat, s.lon, e.k, { fly: true });
   };
   $('evlist').querySelectorAll('.ev').forEach(el => {
     el.onclick = () => go(el);
