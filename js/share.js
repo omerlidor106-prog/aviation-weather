@@ -11,6 +11,8 @@ export function encodeView(s) {
   p.set('l', [...s.on].map(id => s.opt?.[id] ? `${id}.${s.opt[id]}` : id).join('_'));
   if (s.point) p.set('p', s.point.k != null ? STATIONS[s.point.k].id : `${s.point.lat.toFixed(3)}_${s.point.lon.toFixed(3)}`);
   if (s.route?.pts.length) p.set('r', [s.route.alt, s.route.tas, ...s.route.pts.map(q => q[2] || `${q[0].toFixed(3)}~${q[1].toFixed(3)}`)].join('_'));
+  if (s.route?.pts.length > 1 && s.route.alts) p.set('ra', s.route.pts.slice(1).map((_, k) => s.route.alts[k] ?? s.route.alt).join('_'));
+  if (s.route?.pts.length && s.route.min) p.set('rm', s.route.min);
   return p.toString();
 }
 
@@ -34,6 +36,9 @@ export function decodeView(text, known) {
   if (p.get('r')) {
     const [alt, tas, ...pts] = p.get('r').split('_'), P = pts.slice(0, 20).map(place).filter(Boolean);
     if (P.length && +alt >= 500 && +alt <= 40000 && +tas >= 50 && +tas <= 300) o.route = { alt: +alt, tas: +tas, pts: P.map(q => [q.lat, q.lon, q.k != null ? STATIONS[q.k].id : '']) };
+    const ra = (p.get('ra') || '').split('_').map(Number);
+    if (o.route && ra.length === P.length - 1 && ra.every(x => x >= 500 && x <= 40000)) o.route.alts = ra;
+    if (o.route && /^[1-5]?\d$/.test(p.get('rm') || '')) o.route.min = +p.get('rm');
   }
   return o;
 }

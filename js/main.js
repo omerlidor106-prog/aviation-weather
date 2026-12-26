@@ -1,7 +1,7 @@
 // App start-up: map, loading the forecast, grid and reports, the selected hour and altitude,
 // map clicks, keyboard, auto refresh. render() redraws every part for the selected hour.
 import { REFRESH_MS, OBS_REFRESH_MS, PLAY_MS, ALTS, STATIONS } from './config.js';
-import { st, actions } from './state.js';
+import { st, actions, mergeOldLayers } from './state.js';
 import { $, store, fHour, zh } from './util.js';
 import { fetchForecast, fetchPoint, fetchModels } from './data.js';
 import { fetchGridFile, decodeGridJSON, fetchGridDirect } from './grid.js';
@@ -16,12 +16,14 @@ import { toggleRoute, addPoint, renderRoute, openRoute } from './route.js';
 import { decodeView, syncAddress, startSync, linkNow, send } from './share.js';
 import { applyTheme, nextTheme } from './theme.js';
 import { ic } from './icons.js';
+import { startTour, tourOpen, offerTour } from './tour.js';
 import { marksRequested, initMarks } from './marks.js';
 
 const mobile = () => innerWidth <= 700;
 let pin = null, scene = null; // scene: the 3D module, loaded when first opened
-const linked = decodeView(location.hash, Object.keys(LAYERS)); // what a shared link asks for
+const linked = decodeView(location.hash, [...Object.keys(LAYERS), 'base', 'tops']); // what a shared link asks for
 
+const linkedView = location.hash.length > 1;
 const NO_GRID = 'שכבות המפה לא נטענו (רשת התחזית לא זמינה). השדות והדיווחים עובדים.';
 function showStatus(m) { const s = $('status'); s.textContent = m; s.hidden = false; }
 function hideStatus() { $('status').hidden = true; }
@@ -151,10 +153,10 @@ async function share() {
 }
 
 Object.assign(actions, {
-  toggleScene, share,
+  toggleScene, share, startTour,
   // A tap on the map or on an airfield: a route point while the route tool is open.
   mapClick: (lat, lon, k = null) => { if (st.route) { addPoint(lat, lon); syncAddress(); } else openPoint(lat, lon, k); },
-  setIdx, setAlt, render, openPoint, closePoint, openSheet, closeOthers, cycleTheme,
+  setIdx, setAlt, render, renderLayers, openPoint, closePoint, openSheet, closeOthers, cycleTheme,
   drawMap: () => { drawLayers(); syncAddress(); },
   toggleRoute: () => { if (!st.route && st.scene) toggleScene(); toggleRoute(); syncAddress(); if (st.route) { st.point = null; showPin(); renderColumn(); openSheet(null); } renderTools(); },
 });
@@ -187,6 +189,7 @@ async function doLoad() {
     await themeNow();
     render();
     openLinked();
+    if (!linkedView && !marksRequested()) offerTour();
   } catch (e) {
     console.error(e);
     const blocked = /Failed to fetch|NetworkError|Load failed/i.test(e.message);
@@ -228,7 +231,7 @@ async function loadObs() {
 
 // ---------- start
 if (linked.alt != null) st.alt = linked.alt;
-if (linked.layers) { st.on = new Set(linked.layers); Object.assign(st.opt, linked.opt); }
+if (linked.layers) { st.on = new Set(linked.layers); Object.assign(st.opt, linked.opt); mergeOldLayers(); }
 applyTheme();
 const map = initMap();
 if (!map) showStatus('ספריית המפה לא נטענה.');
@@ -255,6 +258,7 @@ $('mMore').onclick = () => openSheet(st.sheet === 'more' ? null : 'more');
 
 document.addEventListener('keydown', e => {
   if (e.target.closest('input, select, textarea, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (tourOpen()) return; // the tour has its own keys
   const k = e.key;
   if (k === 'ArrowLeft') setIdx(st.idx - 1);
   else if (k === 'ArrowRight') setIdx(st.idx + 1);

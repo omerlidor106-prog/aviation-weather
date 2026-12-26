@@ -10,8 +10,8 @@ Live site: https://omerlidor106-prog.github.io/aviation-weather/
 
 ## What it shows
 - **A full-screen map with layers** you switch on and off (right panel; chips and a sheet on phones):
-  - Sky: clouds at the selected altitude or low/mid/high/all, cloud type with base–top labels
-    (significant-weather style), lowest cloud base (flight-category colours), cloud tops.
+  - Sky: clouds at the selected altitude or low/mid/high/all, white or coloured by base or top height; every
+    patch outlined, with its base and top written on it.
   - Precipitation and storms: model precipitation, observed radar (RainViewer, current hour only),
     thunderstorm areas drawn as scalloped CB outlines with top/base.
   - Wind and temperature: wind barbs (or speed colours) at altitude, temperature with isotherms,
@@ -24,13 +24,15 @@ Live site: https://omerlidor106-prog.github.io/aviation-weather/
 - **The sky above any point**: tap anywhere. Real METAR/TAF at airfields, ceiling, visibility,
   best runway and crosswind, freezing level, every cloud layer (type, cover, base–top), hazards,
   agreement between ECMWF, GFS and ICON, and a 48-hour height–time chart.
-- **Route tool**: click points; cross-section along the route at your altitude and airspeed with
+- **Route tool**: click points; departure or landing time, altitude per leg, aircraft and pilot limits with
+  switches and a go / no-go line, better hours and altitudes; cross-section along the route with
   terrain, clouds, freezing level and icing, wind component, time in cloud and flight time
   (the hour advances with the flight).
 - **Route advice**: every departure hour in the next 48 hours rated, and cruise altitudes compared.
 - **Briefing**: a written Hebrew summary built from rules (no AI service), ready to send.
 - **When to fly**: every airfield by hour against the pilot's own minimums.
 - **3D view**: forecast clouds standing above the terrain (WebGL2, loaded on first use).
+- **User guide** on top of the real screen, step by step or by part.
 - **Animated wind** and **shareable links** (hour, altitude, layers, point, route).
 - **Side sheets**: airfield table, SIGMETs and significant weather in the next 24 hours, information.
 - Day and night colours follow the sun (or choose). Installable as an app; weather is never cached.

@@ -5,10 +5,11 @@ Hebrew). Talk to him in plain Hebrew, without technical words.
 
 ## What it is
 A static site (plain ES modules, no build step, nothing to install) that shows weather for flying in
-Israel on a full-screen map: switchable layers (clouds by altitude, cloud types with base/top,
+Israel on a full-screen map: switchable layers (clouds by altitude and coloured by base or top, outlined cloud patches with their heights,
 storms, wind, temperature, freezing level, isobars, turbulence, icing, wind shear, visibility, dust,
 SIGMET, airfields), an altitude tape, a 48-hour time bar, "the sky above" any tapped point, and a
-route cross-section with departure and altitude advice, a written briefing, personal minimums
+route tool (times, altitude per leg, aircraft limits with switches and a go / no-go line, cross-section,
+departure and altitude advice), a user guide on top of the screen, a written briefing, personal minimums
 ("when to fly"), a 3D cloud view, animated wind and shareable links. Live: GitHub Pages from `main`. The previous layout is frozen in `classic/`.
 Data: Open-Meteo (grid, points, model comparison, dust), aviationweather.gov (reports, via the
 scheduled job) and Iowa Environmental Mesonet (newest METARs, read directly by the browser).
@@ -24,7 +25,7 @@ scheduled job) and Iowa Environmental Mesonet (newest METARs, read directly by t
 ## Map
 - `index.html` — page markup (panes around a full-screen map). `css/styles.css` — all styles;
   day/night colours are CSS variables under `[data-t=night]` and `[data-t=day]`.
-- `js/config.js` — every tunable value: stations and runways, grid (`GRIDX`, `GRID_LEVELS`,
+- `js/config.js` — every tunable value: stations and runways, grid (`GRIDX`, `GRID_LEVELS`, `GRID_CLOUD_LEVELS`,
   `GRID_SURFACE`), altitude tape (`ALTS`), basemap, places, route defaults, thresholds (`THRESH`),
   API URLs, labels. Change numbers here, not in the logic files.
 - Pure logic (no DOM, tested): `js/analysis.js` (layers, ceiling, category, runway, shear, icing,
@@ -35,15 +36,18 @@ scheduled job) and Iowa Environmental Mesonet (newest METARs, read directly by t
 - Pure advice logic (tested in `tests/advice.test.mjs`): `js/minima.js` (hours against the pilot's limits,
   windows), `js/brief.js` (the written briefing, rules only), `js/plain.js` (METAR/TAF in Hebrew),
   `js/volume.js` (cloud volume for 3D); `js/routecalc.js` also rates departures and altitudes.
+- `js/limits.js` — aircraft and pilot limits (`CRAFT` in config) against a computed route: `judge()`.
+  `js/cloudareas.js` — which cloud a view shows at each grid point, patch outlines and label spots.
+  Both tested in `tests/route-limits.test.mjs`.
 - `js/metar.js` — real reports (`obs.json` merged with the newest METARs) and METAR/TAF decoding.
-- `js/share.js` — the view in the address (`#t=…&a=…&l=…&p=…&r=…`), share sheet or clipboard.
+- `js/share.js` — the view in the address (`#t=…&a=…&l=…&p=…&r=…&ra=…&rm=…`), share sheet or clipboard.
 - `js/data.js` — Open-Meteo requests for airfields, a single point, and model comparison.
 - `js/state.js` — shared state `st` and the `actions` modules call on each other.
 - `js/main.js` — start-up, loading, selected hour/altitude, map clicks, keyboard, refresh; `render()`.
 - Drawing: `js/basemap.js` (Leaflet panes, land, terrain, borders, cities), `js/raster.js` (field ->
   smooth image), `js/layers.js` (layer list `LAYERS`/`GROUPS` and how each is drawn), `js/ui.js`
   (toolbar, search, layers panel, phone chips/sheet, altitude tape), `js/timeline.js` (time bar),
-  `js/column.js` (the sky above a point + 48-hour chart), `js/route.js` (route tool + cross-section),
+  `js/column.js` (the sky above a point + 48-hour chart), `js/route.js` (route tool panel), `js/xsection.js` (its cross-section), `js/tour.js` (user guide: `STEPS`),
   `js/sheets.js` (side sheets), `js/briefsheet.js`, `js/flysheet.js`,
   `js/flow.js` (animated wind canvas), `js/scene3d.js` (3D view, plain WebGL2, loaded on first use), `js/board.js` (airfield table), `js/events.js` (SIGMET + events),
   `js/theme.js` (day/night by the sun), `js/icons.js`, `js/marks.js` (numbered parts), `js/util.js`.
@@ -62,6 +66,7 @@ scheduled job) and Iowa Environmental Mesonet (newest METARs, read directly by t
 ## Conventions
 - One responsibility per file, a short comment at the top of each file saying what it does.
 - Keep logic that can be tested out of the DOM (as in `analysis.js`); UI files only draw.
+- When a screen part is added or moved, update `STEPS` in `js/tour.js` too.
 - Screen part numbers never change and are never reused; new parts get the next number, in both
   `js/marks.js` and `docs/PARTS.md`.
 - Save to GitHub (`main`) after every task; the live site updates from `main`.

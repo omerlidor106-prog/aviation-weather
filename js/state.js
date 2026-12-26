@@ -16,7 +16,7 @@ export const st = {
   point: null,    // open sky column: { lat, lon, k (airfield index) or null, s (forecast), loading }
   sheet: null,    // open side sheet: 'brief' | 'fly' | 'board' | 'events' | 'info' | 'more' (phone) | null
   scene: false,   // the 3D view is open
-  route: null,    // { pts: [[lat, lon, name]], tas, alt } while the route tool is open
+  route: null,    // { pts: [[lat, lon, name]], tas, alt, alts (per leg), min (minutes past the hour) } while the route tool is open
   min: { ceil: PRESETS.vfr.ceil, vis: PRESETS.vfr.vis, wind: PRESETS.vfr.wind, gust: PRESETS.vfr.gust, xw: PRESETS.vfr.xw, night: false, ...store.get('min', {}) }, // personal minimums
   evOff: store.get('evOff', []),
   obs: null, obsErr: false,
@@ -27,6 +27,12 @@ export const st = {
 };
 
 export const saveLayers = () => { store.set('layers', [...st.on]); store.set('opt', st.opt); store.set('opacity', st.opacity); };
+
+// The former "lowest base" and "tops" layers are now colours of the clouds layer.
+export function mergeOldLayers() {
+  for (const id of ['tops', 'base']) if (st.on.delete(id)) { st.on.add('clouds'); st.opt.cloudColor = id; if (st.opt.clouds === 'alt') st.opt.clouds = 'all'; }
+}
+mergeOldLayers();
 
 // Filled in by main.js: setIdx(i), setAlt(a), render(), openPoint(lat, lon, k), openSheet(name), ...
 export const actions = {};

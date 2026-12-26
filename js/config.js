@@ -41,6 +41,8 @@ export const MODEL_VARS = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_hi
 // (tools/fetch-grid.mjs uses the same numbers). Points from the south-west corner, row by row.
 export const GRIDX = { lat0: 29.0, lon0: 33.25, step: 0.25, ny: 20, nx: 15 }; // 29.0–33.75 N, 33.25–36.75 E
 export const GRID_LEVELS = [925, 850, 700, 600, 500, 400, 300, 250];
+// Cloud cover only, at levels between the ones above: finer cloud bases below 10,000 ft.
+export const GRID_CLOUD_LEVELS = [950, 900, 800];
 export const GRID_SURFACE = ['cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'visibility', 'precipitation',
   'weather_code', 'cape', 'freezing_level_height', 'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m',
   'pressure_msl', 'temperature_2m', 'dew_point_2m'];
@@ -72,7 +74,29 @@ export const PLACES = [
 export const CITIES = [['ירושלים', 31.78, 35.21], ['תל אביב', 32.08, 34.78], ['טבריה', 32.79, 35.53], ['דימונה', 31.07, 35.03], ['עמאן', 31.95, 35.93]];
 
 // Route tool defaults.
-export const ROUTE = { tasKt: 120, altFt: 6000, sampleNm: 1.5, topFt: 16000 };
+export const ROUTE = { tasKt: 120, altFt: 6000, sampleNm: 1.5, topFt: 16000, climbFpm: 500, topAlt: 40000 };
+
+// Limits of the aircraft and pilot for the route tool: each has a switch, some have a value.
+// k, name, unit, smallest, largest, step, starting value, on at start. The pilot sets their own.
+export const CRAFT = [
+  ['vfr', 'טיסת ראייה, בלי כניסה לענן', '', 0, 0, 0, null, true],
+  ['ice', 'אין הגנה מקרח', '', 0, 0, 0, null, true],
+  ['ts', 'להתרחק מסופות רעמים', '', 0, 0, 0, null, true],
+  ['turb', 'להימנע ממערבולות בינוניות ומעלה', '', 0, 0, 0, null, true],
+  ['night', 'אין טיסת לילה', '', 0, 0, 0, null, true],
+  ['vis', 'ראות, לפחות', 'מטר', 500, 10000, 500, 5000, true],
+  ['ceil', 'תקרה ביציאה ובנחיתה, לפחות', 'רגל', 200, 10000, 100, 1500, true],
+  ['wind', 'רוח או משבים בקרקע, עד', 'קשר', 5, 80, 1, 25, true],
+  ['xw', 'רוח צד, עד', 'קשר', 2, 40, 1, 12, true],
+  ['clear', 'מרווח מהקרקע בדרך, לפחות', 'רגל', 300, 5000, 100, 1000, true],
+  ['top', 'גובה מרבי של המטוס', 'רגל', 2000, 45000, 500, 14000, true],
+  ['oxy', 'אין חמצן, גובה עד', 'רגל', 5000, 25000, 500, 10000, true],
+  ['fuel', 'זמן באוויר עם רזרבה, עד', 'שעות', 0.5, 15, 0.5, 4, false],
+];
+
+// Cloud areas on the map: cover (%) where a patch starts, how far from the chosen altitude a
+// cloud may be and still be the one shown, smallest patch (square degrees), labels per patch.
+export const CLOUDMAP = { minCover: 20, nearFt: 2500, minArea: 0.04, maxLabels: 8 };
 
 // Personal minimums: starting points the pilot edits ("when to fly"). ceil ft, vis m, wind/gust/xw kt.
 export const PRESETS = {

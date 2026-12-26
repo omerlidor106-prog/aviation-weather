@@ -16,6 +16,22 @@ export function upsample(v, ny, nx, k) {
   return { v: out, ny: NY, nx: NX };
 }
 
+// The same with a smooth curve through the points (Catmull-Rom), kept inside the range of the
+// values around it. Missing values count as 0. No corners or straight cell edges in the result.
+export function cubic(v, ny, nx, k) {
+  const NY = (ny - 1) * k + 1, NX = (nx - 1) * k + 1, out = new Float32Array(NY * NX);
+  const g = (j, i) => { const y = v[Math.max(0, Math.min(ny - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))]; return Number.isNaN(y) ? 0 : y; };
+  const cr = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+  let lo = Infinity, hi = -Infinity;
+  for (const x of v) { const y = Number.isNaN(x) ? 0 : x; lo = Math.min(lo, y); hi = Math.max(hi, y); }
+  for (let J = 0; J < NY; J++) for (let I = 0; I < NX; I++) {
+    const j = Math.floor(J / k), i = Math.floor(I / k), fy = J / k - j, fx = I / k - i;
+    const r = d => cr(g(j + d, i - 1), g(j + d, i), g(j + d, i + 1), g(j + d, i + 2), fx);
+    out[J * NX + I] = Math.max(lo, Math.min(hi, fy ? cr(r(-1), r(0), r(1), r(2), fy) : r(0)));
+  }
+  return { v: out, ny: NY, nx: NX };
+}
+
 // Contour lines of `level` on a field (row-major from the south-west, grid spacing `step`
 // degrees from lat0/lon0). Returns chains: arrays of [lat, lon]; closed chains repeat the first point.
 // With pad, the field is surrounded by `pad` so areas touching the edge close.

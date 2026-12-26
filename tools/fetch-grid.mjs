@@ -2,10 +2,11 @@
 // surface fields) from Open-Meteo and writes grid.json. Run by .github/workflows/grid.yml
 // four times a day, so each visitor downloads one ready file instead of hundreds of points.
 import { writeFileSync } from 'node:fs';
-import { GRIDX as G, GRID_LEVELS as LEVELS, GRID_SURFACE as SURFACE } from '../js/config.js';
+import { GRIDX as G, GRID_LEVELS as LEVELS, GRID_CLOUD_LEVELS, GRID_SURFACE as SURFACE } from '../js/config.js';
 
 const VARS = [...SURFACE];
 LEVELS.forEach(p => VARS.push(`cloud_cover_${p}hPa`, `temperature_${p}hPa`, `wind_speed_${p}hPa`, `wind_direction_${p}hPa`));
+GRID_CLOUD_LEVELS.forEach(p => VARS.push(`cloud_cover_${p}hPa`));
 // Values are stored as integers; these are multiplied by 10 first.
 const TENTHS = v => /^temperature|^dew_point|^precipitation|^pressure_msl/.test(v);
 const HOURS = 54, BATCH = 25, PAUSE_MS = 20000;

@@ -22,12 +22,14 @@ export function renderTools() {
     `<button class="tb${st.sheet === 'events' ? ' on' : ''}" id="tEvents" type="button" title="אזהרות ותופעות">${ic('events')}<span>אזהרות</span></button><div class="vsep"></div>` +
     `<button class="tb" id="tTheme" type="button" title="ערכת צבעים: ${themeHe}">${ic('theme')}<small>${themeHe}</small></button>` +
     `<button class="tb" id="tShare" type="button" title="שיתוף התצוגה הזאת">${ic('share')}</button>` +
+    `<button class="tb" id="tGuide" type="button" title="מדריך למשתמש">${ic('guide')}</button>` +
     `<button class="tb" id="tInfo" type="button" title="מידע ומקורות">${ic('info')}</button>`;
   $('tRoute').onclick = () => actions.toggleRoute();
   $('tBrief').onclick = () => actions.openSheet(st.sheet === 'brief' ? null : 'brief');
   $('tFly').onclick = () => actions.openSheet(st.sheet === 'fly' ? null : 'fly');
   $('tScene').onclick = () => actions.toggleScene();
   $('tShare').onclick = () => actions.share();
+  $('tGuide').onclick = () => actions.startTour();
   $('tBoard').onclick = () => actions.openSheet(st.sheet === 'board' ? null : 'board');
   $('tEvents').onclick = () => actions.openSheet(st.sheet === 'events' ? null : 'events');
   $('tInfo').onclick = () => actions.openSheet(st.sheet === 'info' ? null : 'info');
@@ -65,8 +67,10 @@ function legend(id) {
   const L = LAYERS[id];
   let h = '';
   if (L.opts) h += `<div class="seg" role="group">${L.opts.map(([v, t]) => `<button type="button" data-o="${v}" class="${(st.opt[id] || L.opts[0][0]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  if (id === 'clouds') h += `<div class="lg" style="background:linear-gradient(to left,rgba(${cssVar('--cloud')},.08),rgba(${cssVar('--cloud')},${Math.min(1, +cssVar('--cloudA') * 1.25)}))"></div><div class="lgl"><span>מעט</span><span>מפוזר</span><span>שבור</span><span>מעונן</span></div>`;
-  const sc = L.scale ? SCALES[L.scale] : id === 'wind' && st.opt.wind === 'color' ? SCALES.wspd : null;
+  const colr = id === 'clouds' ? st.opt.cloudColor || 'cover' : '';
+  if (L.colors) h += `<div class="seg" role="group" aria-label="צבע העננים">${L.colors.map(([v, t]) => `<button type="button" data-c2="${v}" class="${colr === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  if (colr === 'cover') h += `<div class="lg" style="background:linear-gradient(to left,rgba(${cssVar('--cloud')},.08),rgba(${cssVar('--cloud')},${Math.min(1, +cssVar('--cloudA') * 1.25)}))"></div><div class="lgl"><span>מעט</span><span>מפוזר</span><span>שבור</span><span>מעונן</span></div>`;
+  const sc = L.scale ? SCALES[L.scale] : id === 'wind' && st.opt.wind === 'color' ? SCALES.wspd : colr && colr !== 'cover' ? SCALES.height : null;
   if (sc && sc.lg.length) h += `<div class="lg">${sc.lg.map(([c]) => `<i style="background:${c}"></i>`).join('')}</div><div class="lgl">${sc.lg.map(([, t]) => `<span class="lat">${t}</span>`).join('')}</div><div class="unit">${sc.unit}</div>`;
   if (L.note) h += `<div class="unit">${L.note}</div>`;
   if (id === 'radar') { const r = radarState(); if (r === 'error') h += '<div class="unit warn">שירות המכ"ם לא זמין כרגע</div>'; }
@@ -96,6 +100,7 @@ function wireLayerControls(root) {
   root.querySelectorAll('[data-sub]').forEach(sub => {
     const id = sub.dataset.sub;
     sub.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => { st.opt[id] = b.dataset.o; saveLayers(); renderLayers(); actions.drawMap(); }; });
+    sub.querySelectorAll('[data-c2]').forEach(b => { b.onclick = () => { st.opt.cloudColor = b.dataset.c2; saveLayers(); renderLayers(); actions.drawMap(); }; });
     sub.querySelectorAll('[data-op]').forEach(r => {
       r.oninput = () => { st.opacity[id] = +r.value / 100; setOpacity(id, st.opacity[id]); };
       r.onchange = saveLayers;
@@ -111,7 +116,7 @@ export function toggle(id, on = !st.on.has(id)) {
 }
 
 // ---------- phone: chips and layer sheet
-const CHIP_IDS = ['clouds', 'wind', 'ts', 'precip', 'types', 'sigmet', 'fields', 'turb', 'ice', 'vis', 'base', 'temp'];
+const CHIP_IDS = ['clouds', 'wind', 'ts', 'precip', 'types', 'sigmet', 'fields', 'turb', 'ice', 'vis', 'temp'];
 export function renderChips() {
   const ids = [...CHIP_IDS.filter(i => st.on.has(i)), ...CHIP_IDS.filter(i => !st.on.has(i))];
   $('lchips').innerHTML = `<button type="button" class="chip all" id="chipAll">${ic('layers')}כל השכבות</button>` +

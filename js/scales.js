@@ -31,11 +31,9 @@ const catHex = ['#3FB37F', '#4C8DF0', '#E5484D', '#C855D6'];
 
 // Legends: [[colour, label], ...] shown as a strip with labels.
 export const SCALES = {
-  // Lowest cloud base, ft above ground: the flight-category limits.
-  base: { f: steps([[0, catHex[3], .55], [500, catHex[2], .5], [1000, catHex[1], .45], [3000, '#3FB37F', .3], [5000, '#3FB37F', .12]]),
-    lg: [[catHex[3], '<500'], [catHex[2], '<1,000'], [catHex[1], '<3,000'], ['#3FB37F', '3,000+']], unit: 'רגל מעל הקרקע' },
-  tops: { f: ramp([[3000, '#8FB8D8', .2], [10000, '#5D8FC9', .4], [20000, '#7B62C9', .5], [30000, '#A43BB0', .6], [40000, '#C21F7A', .65]]),
-    lg: [['#8FB8D8', '3,000'], ['#5D8FC9', '10,000'], ['#7B62C9', 'FL200'], ['#A43BB0', 'FL300'], ['#C21F7A', 'FL400']], unit: 'גובה הצמרות מעל פני הים' },
+  // Height of cloud bases or tops, ft above sea level: warm colours are low, cool colours high.
+  height: { f: ramp([[0, '#E5484D', 1], [2000, '#F0883A', 1], [4000, '#E9C846', 1], [7000, '#58B978', 1], [12000, '#3D9BD8', 1], [20000, '#6F6BE0', 1], [30000, '#B98CE6', 1]]),
+    lg: [['#E5484D', '0'], ['#F0883A', '2,000'], ['#E9C846', '4,000'], ['#58B978', '7,000'], ['#3D9BD8', '12,000'], ['#6F6BE0', 'FL200'], ['#B98CE6', 'FL300']], unit: 'רגל מעל פני הים' },
   precip: { f: ramp([[0.1, '#7FB8E6', .35], [1, '#3A86D1', .55], [4, '#E8C547', .7], [10, '#E5484D', .8], [25, '#B83CC0', .85]]),
     lg: [['#7FB8E6', '0.1'], ['#3A86D1', '1'], ['#E8C547', '4'], ['#E5484D', '10'], ['#B83CC0', '25']], unit: 'מ"מ בשעה' },
   cape: { f: ramp([[300, '#F2C14E', 0], [800, '#F2C14E', .18], [2000, '#E58B57', .32]]), lg: [], unit: '' },
@@ -57,3 +55,5 @@ export const SCALES = {
 
 // Cloud cover in the theme's cloud colour; alpha grows with cover.
 export const cloudScale = (rgb, a) => v => Number.isNaN(v) || v < 8 ? null : [...rgb, Math.min(1, Math.pow((v - 8) / 92, 1.1) * a * 1.25)];
+// Height colour with the strength of the cover: (height ft, cover %) -> colour.
+export const heightScale = (h, cover) => { const c = cover < 14 ? null : SCALES.height.f(Math.max(0, h)); return c && [c[0], c[1], c[2], Math.min(0.72, 0.16 + Math.pow((cover - 14) / 86, 0.9) * 0.6)]; };

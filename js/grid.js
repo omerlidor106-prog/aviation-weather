@@ -1,7 +1,7 @@
 // The forecast grid behind the map layers: loading (grid.json from the grid-data branch, or
 // a coarser grid fetched directly), and every field the layers draw, per hour and altitude.
 // Pure logic apart from fetch: no DOM, so it can be tested.
-import { API, GRIDX, GRID_LEVELS, GRID_SURFACE, GRID_FALLBACK_EVERY, ALTS, FT } from './config.js';
+import { API, GRIDX, GRID_LEVELS, GRID_CLOUD_LEVELS, GRID_SURFACE, GRID_FALLBACK_EVERY, ALTS, FT } from './config.js';
 import { getJSON, query } from './data.js';
 import { arr } from './util.js';
 import { snap, oktas, lclFt, flightCat, isConvective } from './analysis.js';
@@ -9,8 +9,11 @@ import { snap, oktas, lclFt, flightCat, isConvective } from './analysis.js';
 export const gridVars = () => {
   const v = [...GRID_SURFACE];
   GRID_LEVELS.forEach(p => v.push(`cloud_cover_${p}hPa`, `temperature_${p}hPa`, `wind_speed_${p}hPa`, `wind_direction_${p}hPa`));
+  GRID_CLOUD_LEVELS.forEach(p => v.push(`cloud_cover_${p}hPa`));
   return v;
 };
+// Levels with cloud cover in this grid, from the ground up (older files lack the extra ones).
+export const cloudLevels = g => [...GRID_LEVELS, ...GRID_CLOUD_LEVELS].filter(p => g.data[`cloud_cover_${p}hPa`]).sort((a, b) => b - a);
 
 // Standard-atmosphere height (m) of a pressure level; the grid has no geopotential height.
 export const stdHeightM = p => 44330.8 * (1 - Math.pow(p / 1013.25, 0.190263));
@@ -93,7 +96,7 @@ export function gridPoints(g) {
   for (let q = 0; q < g.N; q++) {
     const j = Math.floor(q / g.G.nx), i = q % g.G.nx, h = {};
     names.forEach(nm => { const a = new Array(g.n); for (let x = 0; x < g.n; x++) { const y = g.data[nm][x * g.N + q]; a[x] = Number.isNaN(y) ? null : y; } h[nm] = a; });
-    GRID_LEVELS.forEach(p => { h[`geopotential_height_${p}hPa`] = new Array(g.n).fill(stdHeightM(p)); });
+    cloudLevels(g).forEach(p => { h[`geopotential_height_${p}hPa`] = new Array(g.n).fill(stdHeightM(p)); });
     g._pts.push({ id: '', lat: latOf(g, j), lon: lonOf(g, i), elev: g.elev[q] || 0, rwy: [], h, _times: g.times });
   }
   return g._pts;
@@ -103,16 +106,19 @@ export function gridPoints(g) {
 // The grid has no levels below 925 hPa, so low cloud there takes its base from the dew point spread.
 export function pointClouds(s, i) {
   const x = snap(s, i), lowOk = oktas(s.h.cloud_cover_low?.[i]);
-  let base = x.L.length ? x.L[0].baseFt : null, ceil = x.ceil;
-  if (lowOk >= 1) {
+  let base = x.L.length ? x.L[0].baseFt : null, ceil = x.ceil, low = null;
+  // Only when the levels do not already show that low cloud: otherwise damp ground air at night
+  // would pull the base down to a few hundred feet.
+  const seen = Math.max(0, ...x.L.filter(l => l.baseFt < 6500).map(l => l.ok));
+  if (lowOk >= 1 && lowOk - seen >= 2) {
     const l = lclFt(s.h.temperature_2m?.[i], s.h.dew_point_2m?.[i]);
     const below = l != null ? Math.max(200, l) : 1500;
-    if (base == null || below < base) base = below;
+    if (base == null || below < base) { base = below; low = below; }
     if (lowOk >= 5 && (ceil == null || below < ceil)) ceil = below;
   }
   let tops = null;
   x.L.forEach(l => { if (l.ok >= 3) tops = Math.max(tops ?? 0, l.topFt + Math.round(s.elev * FT)); });
-  return { base, ceil, tops, cat: flightCat(ceil, x.vis), x };
+  return { base, ceil, tops, low, cat: flightCat(ceil, x.vis), x };
 }
 
 const rad = d => d * Math.PI / 180;
@@ -120,7 +126,7 @@ const uv = (d, s) => [-s * Math.sin(rad(d)), -s * Math.cos(rad(d))];
 const levelName = (a, what) => ALTS[a].p ? `${what}_${ALTS[a].p}hPa` : { cloud_cover: 'cloud_cover_low', temperature: 'temperature_2m', wind_speed: 'wind_speed_10m', wind_direction: 'wind_direction_10m' }[what];
 
 // One field at hour i as Float32Array (row-major from the south-west), NaN where there is nothing.
-// kind: clouds (opt: alt|low|mid|high|all), base, tops, cat (0..3), precip, cape, conv (0/1), wspd,
+// kind: clouds (opt: alt|low|mid|high|all), cat (0..3), precip, cape, conv (0/1), wspd,
 // wdir, temp, frz (ft), mslp, turb (kt per 1000 ft), ice (0..2), llws (kt), vis (m), dust.
 export function field(g, kind, i, a = 0, opt = '') {
   const key = `${kind}|${i}|${a}|${opt}`;
@@ -130,8 +136,6 @@ export function field(g, kind, i, a = 0, opt = '') {
   const copy = src => { if (src) out.set(src); };
   switch (kind) {
     case 'clouds': copy(r(opt === 'low' ? 'cloud_cover_low' : opt === 'mid' ? 'cloud_cover_mid' : opt === 'high' ? 'cloud_cover_high' : opt === 'all' ? 'cloud_cover' : levelName(a, 'cloud_cover'))); break;
-    case 'base': P().forEach((s, q) => { const c = pointClouds(s, i); if (c.base != null && oktas(s.h.cloud_cover?.[i]) >= 3) out[q] = c.base; }); break;
-    case 'tops': P().forEach((s, q) => { const c = pointClouds(s, i); if (c.tops != null) out[q] = c.tops; }); break;
     case 'cat': P().forEach((s, q) => { out[q] = ['VFR', 'MVFR', 'IFR', 'LIFR'].indexOf(pointClouds(s, i).cat); }); break;
     case 'precip': copy(r('precipitation')); break;
     case 'cape': copy(r('cape')); break;
@@ -172,8 +176,7 @@ export function field(g, kind, i, a = 0, opt = '') {
 // [{ ft, cc, t, ws, wd }] from the lowest grid level up, plus the surface.
 export function column(g, i, lat, lon) {
   const out = [];
-  for (let a = 1; a < ALTS.length; a++) {
-    const p = ALTS[a].p;
+  for (const p of cloudLevels(g)) {
     out.push({ ft: stdHeightM(p) * FT, cc: sample(g, `cloud_cover_${p}hPa`, i, lat, lon), t: sample(g, `temperature_${p}hPa`, i, lat, lon),
       ws: sample(g, `wind_speed_${p}hPa`, i, lat, lon), wd: sample(g, `wind_direction_${p}hPa`, i, lat, lon) });
   }

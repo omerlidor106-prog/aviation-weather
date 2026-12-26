@@ -28,6 +28,7 @@ export const ICON = {
   layers: '<path d="M12 4 3 9l9 5 9-5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 14l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.5"/>',
   board: '<rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 10h18M3 14.5h18M9 5v14" stroke="currentColor" stroke-width="1.3"/>',
   events: '<path d="M12 4 2.5 20h19z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 10v4.5M12 17v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  guide: '<path d="M4 5.5c3-1 5.5-.8 8 1 2.500-1.800 5-2 8-1V18c-3-1-5.500-.8-8 1-2.500-1.800-5-2-8-1zM12 6.500V19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
   info: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5.5M12 7.5v.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
   brief: '<path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 10h7M9 13.5h7M9 17h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
   fly: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 12.2l3 3 5.2-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',

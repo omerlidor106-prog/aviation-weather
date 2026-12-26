@@ -11,18 +11,19 @@ import { renderEvents } from './events.js';
 const TITLES = { brief: 'תדריך', fly: 'מתי לטוס', more: 'כלים', board: 'טבלת שדות', events: 'אזהרות ותופעות משמעותיות', info: 'על האתר' };
 
 // Phone menu: [id, name, icon, what it does].
-const MORE = [['fly', 'מתי לטוס', 'fly', () => actions.openSheet('fly')], ['scene', 'תלת־ממד', 'cube', () => actions.toggleScene()], ['board', 'טבלת שדות', 'board', () => actions.openSheet('board')],
+const MORE = [['guide', 'מדריך למשתמש', 'guide', () => actions.startTour()], ['fly', 'מתי לטוס', 'fly', () => actions.openSheet('fly')], ['scene', 'תלת־ממד', 'cube', () => actions.toggleScene()], ['board', 'טבלת שדות', 'board', () => actions.openSheet('board')],
   ['events', 'אזהרות', 'events', () => actions.openSheet('events')], ['share', 'שיתוף', 'share', () => actions.share()], ['theme', 'צבעי יום ולילה', 'theme', () => actions.cycleTheme()], ['info', 'מידע', 'info', () => actions.openSheet('info')]];
 
 const INFO = `
   <p class="disc-b">המידע מבוסס על מודלים ממוחשבים ועל דיווחים אוטומטיים. הוא לא תחליף לתדריך מטאורולוגי רשמי, ל-NOTAM ולשיקול הדעת של הטייס.</p>
+  <p><button type="button" class="btn pri" id="infoguide">מדריך למשתמש על המסך</button></p>
   <h4>איך משתמשים</h4>
   <ul>
     <li>לחיצה בכל מקום במפה פותחת את "השמיים מעל הנקודה": שכבות העננים, רוח, ראות ותחזית ל-48 שעות.</li>
     <li>בצד ימין בוחרים שכבות. שכבות שמסומנות "בגובה" עוקבות אחרי סרגל הגובה.</li>
     <li>ב"תדריך" יש סיכום כתוב של היממה הקרובה, ואפשר לשלוח אותו בהודעה.</li>
     <li>ב"מתי לטוס" קובעים מינימום אישי ורואים אילו שעות עומדות בו בכל שדה.</li>
-    <li>ב"נתיב טיסה" לוחצים על המפה ומקבלים חתך, שעות יציאה מומלצות והשוואת גבהים.</li>
+    <li>ב"נתיב טיסה" לוחצים על המפה קובעים שעות, גובה לכל קטע ומגבלות של המטוס, ומקבלים המלצה אם לטוס, חתך והשוואת גבהים.</li>
     <li>ב"תלת־ממד" העננים עומדים מעל הקרקע בגובה החזוי שלהם. הגבהים מוגדלים כדי שיהיה אפשר לראות אותם.</li>
     <li>כפתור השיתוף שולח קישור שפותח בדיוק את מה שרואים: שעה, גובה, שכבות ונתיב.</li>
     <li>מקלדת: חצים ימינה ושמאלה מחליפים שעה, חצים למעלה ולמטה מחליפים גובה, רווח מפעיל, Home חוזר לעכשיו, Esc סוגר.</li>
@@ -37,7 +38,7 @@ const INFO = `
   </ul>
   <h4>מה חשוב לדעת על הדיוק</h4>
   <ul>
-    <li>גובה הבסיס והצמרות מחושב מהלחות ברמות הלחץ של המודל, ולכן מדויק בערך לרמה אחת (כמה מאות עד אלף רגל). בשדות עם דיווח, הבסיס הנמדד מוצג לצדו.</li>
+    <li>גובה הבסיס והצמרות מחושב מהלחות ברמות הלחץ של המודל, ולכן הוא הערכה, עם טעות אפשרית של כאלף רגל ולפעמים יותר. בשדות עם דיווח, הבסיס הנמדד מוצג לצדו.</li>
     <li>סוג הענן הוא הערכה לפי גובה, כיסוי ואי יציבות.</li>
   </ul>
   <p><a href="classic/">לתצוגה הקודמת של האתר</a></p>`;
@@ -55,6 +56,7 @@ export function renderSheet() {
   el.innerHTML = `<div class="hd"><h3>${TITLES[n]}</h3><button type="button" class="x" id="shx" aria-label="סגירה">×</button></div>${body}`;
   $('shx').onclick = () => actions.openSheet(null);
   if (n === 'more') el.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => MORE.find(m => m[0] === b.dataset.m)[3](); });
+  if (n === 'info') $('infoguide').onclick = () => actions.startTour();
   refreshSheet();
 }
 

@@ -32,7 +32,7 @@ export const PARTS = [
   // המפה
   { n: 67, sel: '#map', left: true, name: 'המפה (כולה)' },
   { n: 68, sel: '.wx-img', name: 'שכבת צבע על המפה (למשל עננים)' },
-  { n: 69, sel: '.ty-lbl', name: 'תווית סוג ענן, בסיס וצמרות' },
+  { n: 69, sel: '.ty-lbl', name: 'תווית גבהים בתוך גוש ענן' },
   { n: 70, sel: '.sw-lbl', name: 'אזור סופות רעמים (CB)' },
   { n: 71, sel: '.barb', name: 'חץ רוח' },
   { n: 72, sel: '.fm i', name: 'סימון שדה תעופה' },
@@ -71,6 +71,14 @@ export const PARTS = [
   { n: 101, sel: '#scenebar', name: 'כפתורי התלת־ממד' },
   { n: 102, sel: '.flow', name: 'רוח זורמת על המפה' },
   { n: 103, sel: '#col .tafhe', name: 'תחזית השדה במילים' },
+  // נתיב: זמנים, גבהים ומגבלות; מדריך
+  { n: 104, sel: '#layers [data-c2]', name: 'צבע העננים (לבן, לפי בסיס, לפי צמרות)' },
+  { n: 105, sel: '#xs .rctl', name: 'שעות, גובה ומהירות בנתיב' },
+  { n: 106, sel: '#xs .legs', name: 'הזמן בכל נקודה והגובה בכל קטע' },
+  { n: 107, sel: '#xs .verdict', name: 'ההמלצה אם לטוס' },
+  { n: 108, sel: '#craft', name: 'מגבלות המטוס והטייס' },
+  { n: 109, sel: '#tGuide', name: 'כפתור "מדריך למשתמש"' },
+  { n: 110, sel: '#tour .tcard', name: 'כרטיס המדריך' },
 ];
 
 export const marksRequested = () => new URLSearchParams(location.search).has('marks');
