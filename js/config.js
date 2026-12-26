@@ -74,16 +74,35 @@ export const CITIES = [['ירושלים', 31.78, 35.21], ['תל אביב', 32.08
 // Route tool defaults.
 export const ROUTE = { tasKt: 120, altFt: 6000, sampleNm: 1.5, topFt: 16000 };
 
+// Personal minimums: starting points the pilot edits ("when to fly"). ceil ft, vis m, wind/gust/xw kt.
+export const PRESETS = {
+  student: { he: 'תלמיד', ceil: 3000, vis: 8000, wind: 12, gust: 18, xw: 8, night: false },
+  vfr: { he: 'פרטי, ראייה', ceil: 1500, vis: 5000, wind: 20, gust: 28, xw: 12, night: false },
+  ifr: { he: 'מכשירים', ceil: 500, vis: 1600, wind: 30, gust: 40, xw: 20, night: true },
+};
+// Within this share of a limit the hour is marked "close to the limit".
+export const EDGE = { low: 1.3, high: 0.85 };
+
+// Regions of the written briefing.
+export const REGIONS = [
+  { he: 'הצפון', ids: ['LLKS', 'LLIB', 'LLHA'] },
+  { he: 'המרכז', ids: ['LLBG', 'JRS', 'LLHS'] },
+  { he: 'הנגב וים המלח', ids: ['LLBS', 'LLNV', 'LLMZ', 'LLRM'] },
+  { he: 'הערבה ואילת', ids: ['LLOV', 'LLER'] },
+];
+
+// 3D view: height of the box (km), vertical exaggeration, layers of the cloud volume.
+export const SCENE = { topKm: 12, exag: 13, nz: 48 };
+
 export const API = {
   forecast: 'https://api.open-meteo.com/v1/forecast',
   airQuality: 'https://air-quality-api.open-meteo.com/v1/air-quality',
-  // Real METAR/TAF/SIGMET, published every 15 minutes by .github/workflows/obs.yml.
+  // Real METAR/TAF/SIGMET, published by .github/workflows/obs.yml (irregular: GitHub delays it).
   obs: 'https://raw.githubusercontent.com/omerlidor106-prog/aviation-weather/obs-data/obs.json',
   grid: 'https://raw.githubusercontent.com/omerlidor106-prog/aviation-weather/grid-data/grid.json',
+  // The newest METAR of every Israeli airfield, minutes old (Iowa Environmental Mesonet, open to browsers).
+  iem: 'https://mesonet.agron.iastate.edu/api/1/currents.json?network=IL__ASOS',
   radar: 'https://api.rainviewer.com/public/weather-maps.json',
-  // Direct source, tried as a second option (browsers usually block it).
-  metar: 'https://aviationweather.gov/api/data/metar',
-  taf: 'https://aviationweather.gov/api/data/taf',
   metarPage: id => `https://aviationweather.gov/data/metar/?ids=${encodeURIComponent(id)}&hours=0&include_taf=yes`,
   sigmetPage: 'https://aviationweather.gov/gfa/#sigmet',
   forecastDays: 3,
@@ -91,7 +110,7 @@ export const API = {
 
 export const HOURS = 48;                  // length of the time slider
 export const REFRESH_MS = 60 * 60 * 1000; // forecast refresh
-export const OBS_REFRESH_MS = 10 * 60 * 1000; // real reports refresh
+export const OBS_REFRESH_MS = 5 * 60 * 1000; // real reports refresh
 export const PLAY_MS = 900;               // animation step
 
 export const MAP = { maxZoom: 11, minZoom: 6 };

@@ -56,6 +56,21 @@ export const PARTS = [
   { n: 87, sel: '#lsheet', name: 'חלונית השכבות בטלפון' },
   { n: 88, sel: '.mbtns', name: 'כפתורי הכותרת בטלפון' },
   { n: 89, sel: '#status', name: 'הודעת מצב (טעינה או תקלה)' },
+  // תדריך, מתי לטוס, נתיב, תלת־ממד
+  { n: 90, sel: '#tBrief', name: 'כפתור "תדריך"' },
+  { n: 91, sel: '#tFly', name: 'כפתור "מתי לטוס"' },
+  { n: 92, sel: '#tScene', name: 'כפתור "תלת־ממד"' },
+  { n: 93, sel: '#tShare', name: 'כפתור שיתוף' },
+  { n: 94, sel: '#brief', name: 'התדריך הכתוב' },
+  { n: 95, sel: '#fly .mins', name: 'המינימום האישי' },
+  { n: 96, sel: '#fly .fgrid', name: 'לוח השעות של "מתי לטוס"' },
+  { n: 97, sel: '#fly .fwin', name: 'החלון הארוך ביותר בכל שדה' },
+  { n: 98, sel: '#xs .dep', name: 'שעות יציאה בנתיב' },
+  { n: 99, sel: '#xs .altc', name: 'השוואת גבהים בנתיב' },
+  { n: 100, sel: '#scenecv', name: 'תצוגת התלת־ממד' },
+  { n: 101, sel: '#scenebar', name: 'כפתורי התלת־ממד' },
+  { n: 102, sel: '.flow', name: 'רוח זורמת על המפה' },
+  { n: 103, sel: '#col .tafhe', name: 'תחזית השדה במילים' },
 ];
 
 export const marksRequested = () => new URLSearchParams(location.search).has('marks');

@@ -1,5 +1,6 @@
 // Shared app state, and the actions UI modules call on each other through main.js.
 import { store } from './util.js';
+import { PRESETS } from './config.js';
 
 export const st = {
   S: [],          // airfields with aligned hourly data
@@ -13,8 +14,10 @@ export const st = {
   theme: store.get('theme', 'auto'),    // auto | day | night (auto follows the sun)
   shown: 'night',                       // theme now on screen
   point: null,    // open sky column: { lat, lon, k (airfield index) or null, s (forecast), loading }
-  sheet: null,    // open side sheet: 'board' | 'events' | 'info' | null
+  sheet: null,    // open side sheet: 'brief' | 'fly' | 'board' | 'events' | 'info' | 'more' (phone) | null
+  scene: false,   // the 3D view is open
   route: null,    // { pts: [[lat, lon, name]], tas, alt } while the route tool is open
+  min: { ceil: PRESETS.vfr.ceil, vis: PRESETS.vfr.vis, wind: PRESETS.vfr.wind, gust: PRESETS.vfr.gust, xw: PRESETS.vfr.xw, night: false, ...store.get('min', {}) }, // personal minimums
   evOff: store.get('evOff', []),
   obs: null, obsErr: false,
   models: {},

@@ -14,12 +14,20 @@ export function renderTools() {
   const themeHe = { auto: 'אוטומטי', day: 'יום', night: 'לילה' }[st.theme];
   $('tools').innerHTML =
     `<label class="search">${ic('search')}<input id="q" type="search" placeholder="חיפוש שדה או מקום" autocomplete="off" aria-label="חיפוש שדה או מקום"><div class="qres" id="qres" hidden></div></label><div class="vsep"></div>` +
-    `<button class="tb${st.route ? ' on' : ''}" id="tRoute" type="button">${ic('route')}נתיב טיסה</button>` +
-    `<button class="tb${st.sheet === 'board' ? ' on' : ''}" id="tBoard" type="button">${ic('board')}טבלת שדות</button>` +
-    `<button class="tb${st.sheet === 'events' ? ' on' : ''}" id="tEvents" type="button">${ic('events')}אזהרות ותופעות</button><div class="vsep"></div>` +
+    `<button class="tb${st.route ? ' on' : ''}" id="tRoute" type="button" title="נתיב טיסה">${ic('route')}<span>נתיב טיסה</span></button>` +
+    `<button class="tb${st.sheet === 'brief' ? ' on' : ''}" id="tBrief" type="button" title="תדריך">${ic('brief')}<span>תדריך</span></button>` +
+    `<button class="tb${st.sheet === 'fly' ? ' on' : ''}" id="tFly" type="button" title="מתי לטוס">${ic('fly')}<span>מתי לטוס</span></button>` +
+    `<button class="tb${st.scene ? ' on' : ''}" id="tScene" type="button" title="תלת־ממד">${ic('cube')}<span>תלת־ממד</span></button><div class="vsep"></div>` +
+    `<button class="tb${st.sheet === 'board' ? ' on' : ''}" id="tBoard" type="button" title="טבלת שדות">${ic('board')}<span>טבלת שדות</span></button>` +
+    `<button class="tb${st.sheet === 'events' ? ' on' : ''}" id="tEvents" type="button" title="אזהרות ותופעות">${ic('events')}<span>אזהרות</span></button><div class="vsep"></div>` +
     `<button class="tb" id="tTheme" type="button" title="ערכת צבעים: ${themeHe}">${ic('theme')}<small>${themeHe}</small></button>` +
+    `<button class="tb" id="tShare" type="button" title="שיתוף התצוגה הזאת">${ic('share')}</button>` +
     `<button class="tb" id="tInfo" type="button" title="מידע ומקורות">${ic('info')}</button>`;
   $('tRoute').onclick = () => actions.toggleRoute();
+  $('tBrief').onclick = () => actions.openSheet(st.sheet === 'brief' ? null : 'brief');
+  $('tFly').onclick = () => actions.openSheet(st.sheet === 'fly' ? null : 'fly');
+  $('tScene').onclick = () => actions.toggleScene();
+  $('tShare').onclick = () => actions.share();
   $('tBoard').onclick = () => actions.openSheet(st.sheet === 'board' ? null : 'board');
   $('tEvents').onclick = () => actions.openSheet(st.sheet === 'events' ? null : 'events');
   $('tInfo').onclick = () => actions.openSheet(st.sheet === 'info' ? null : 'info');

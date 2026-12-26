@@ -8,8 +8,10 @@ A static site (plain ES modules, no build step, nothing to install) that shows w
 Israel on a full-screen map: switchable layers (clouds by altitude, cloud types with base/top,
 storms, wind, temperature, freezing level, isobars, turbulence, icing, wind shear, visibility, dust,
 SIGMET, airfields), an altitude tape, a 48-hour time bar, "the sky above" any tapped point, and a
-route cross-section. Live: GitHub Pages from `main`. The previous layout is frozen in `classic/`.
-Data: Open-Meteo (grid, points, model comparison, dust), aviationweather.gov (reports).
+route cross-section with departure and altitude advice, a written briefing, personal minimums
+("when to fly"), a 3D cloud view, animated wind and shareable links. Live: GitHub Pages from `main`. The previous layout is frozen in `classic/`.
+Data: Open-Meteo (grid, points, model comparison, dust), aviationweather.gov (reports, via the
+scheduled job) and Iowa Environmental Mesonet (newest METARs, read directly by the browser).
 
 ## Run and test
 - Run: `npm run serve` (or `python3 -m http.server 8000`), open http://localhost:8000/.
@@ -30,7 +32,11 @@ Data: Open-Meteo (grid, points, model comparison, dust), aviationweather.gov (re
   for every layer, grid points shaped like airfields, `column()`), `js/contour.js` (marching squares,
   smoothing, scalloped CB outlines), `js/scales.js` (colour scales and legends), `js/routecalc.js`
   (route distance, wind, cloud and icing along the route).
-- `js/metar.js` — real reports (`obs.json`, then the API) and METAR/TAF decoding.
+- Pure advice logic (tested in `tests/advice.test.mjs`): `js/minima.js` (hours against the pilot's limits,
+  windows), `js/brief.js` (the written briefing, rules only), `js/plain.js` (METAR/TAF in Hebrew),
+  `js/volume.js` (cloud volume for 3D); `js/routecalc.js` also rates departures and altitudes.
+- `js/metar.js` — real reports (`obs.json` merged with the newest METARs) and METAR/TAF decoding.
+- `js/share.js` — the view in the address (`#t=…&a=…&l=…&p=…&r=…`), share sheet or clipboard.
 - `js/data.js` — Open-Meteo requests for airfields, a single point, and model comparison.
 - `js/state.js` — shared state `st` and the `actions` modules call on each other.
 - `js/main.js` — start-up, loading, selected hour/altitude, map clicks, keyboard, refresh; `render()`.
@@ -38,7 +44,8 @@ Data: Open-Meteo (grid, points, model comparison, dust), aviationweather.gov (re
   smooth image), `js/layers.js` (layer list `LAYERS`/`GROUPS` and how each is drawn), `js/ui.js`
   (toolbar, search, layers panel, phone chips/sheet, altitude tape), `js/timeline.js` (time bar),
   `js/column.js` (the sky above a point + 48-hour chart), `js/route.js` (route tool + cross-section),
-  `js/sheets.js` (side sheets), `js/board.js` (airfield table), `js/events.js` (SIGMET + events),
+  `js/sheets.js` (side sheets), `js/briefsheet.js`, `js/flysheet.js`,
+  `js/flow.js` (animated wind canvas), `js/scene3d.js` (3D view, plain WebGL2, loaded on first use), `js/board.js` (airfield table), `js/events.js` (SIGMET + events),
   `js/theme.js` (day/night by the sun), `js/icons.js`, `js/marks.js` (numbered parts), `js/util.js`.
 - `assets/` — own basemap: `base.geojson` (Natural Earth), `terrain-day.jpg`/`terrain-night.jpg`
   (hillshade, bounds in `BASEMAP`), `elev.bin` (int16 metres, rows from the south). `fonts/` (IBM Plex),

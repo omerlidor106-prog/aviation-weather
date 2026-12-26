@@ -10,6 +10,7 @@ import { SCALES, cloudScale } from './scales.js';
 import { snap, oktas, covCode, isConvective } from './analysis.js';
 import { cssVar, esc, pad } from './util.js';
 import { ageMin } from './metar.js';
+import { startFlow, stopFlow } from './flow.js';
 
 export const GROUPS = [
   ['שמיים', ['clouds', 'types', 'base', 'tops']],
@@ -28,7 +29,7 @@ export const LAYERS = {
   precip: { he: 'משקעים לפי המודל', icon: 'precip', scale: 'precip', fade: true },
   radar: { he: 'מכ"ם גשם, נצפה', icon: 'radar', fade: true, note: 'תמונת המכ"ם האחרונה, רק בשעה הנוכחית' },
   ts: { he: 'סופות רעמים', icon: 'ts', note: 'אזורי CB לפי המודל, צמרות/בסיס במאות רגל' },
-  wind: { he: 'רוח', icon: 'wind', alt: true, opts: [['barb', 'חצי רוח'], ['color', 'מהירות בצבע']] },
+  wind: { he: 'רוח', icon: 'wind', alt: true, opts: [['barb', 'חצים'], ['flow', 'זרימה'], ['color', 'צבע']] },
   temp: { he: 'טמפרטורה', icon: 'temp', alt: true, scale: 'temp', fade: true },
   frz: { he: 'מפלס האפס', icon: 'frz', note: 'קווים כל 2,000 רגל מעל פני הים' },
   isob: { he: 'לחץ ואיזוברים', icon: 'isob', note: 'לחץ מתוקנן לפני הים, כל 2 hPa' },
@@ -159,6 +160,7 @@ const DRAW = {
   },
   wind(i, a) {
     const sp = field(st.grid, 'wspd', i, a), dr = field(st.grid, 'wdir', i, a), colorOpt = st.opt.wind === 'color';
+    if (st.opt.wind === 'flow') { startFlow(st.grid.G, sp, dr); return; }
     if (colorOpt) image('wind', sp, SCALES.wspd.f);
     const P = gridPoints(st.grid), G = st.grid.G, z = getMap().getZoom(), every = z >= 9 ? 1 : 2, base = cssVar('--wind');
     P.forEach((s, q) => {
@@ -192,7 +194,7 @@ const DRAW = {
     if (!st.obs) return;
     const t = st.times[i], color = cssVar('--sig');
     (st.obs.sigmets || []).filter(s => (!s.from || s.from <= t + 3599) && (!s.to || s.to > t) && s.coords && s.coords.length > 2).forEach(s => {
-      const ll = s.coords.map(c => [c.lat, c.lon]);
+      const ll = s.coords;
       L.polygon(ll, { renderer: lineRenderer(), color, weight: 1.6, dashArray: '7 5', fillColor: color, fillOpacity: 0.06, interactive: false }).addTo(group('sigmet'));
       const n = ll.reduce((m, p) => p[0] > m[0] ? p : m, ll[0]);
       const fl = `${s.base != null ? 'FL' + pad(s.base / 100, 3) : 'SFC'}–${s.top != null ? 'FL' + pad(s.top / 100, 3) : ''}`;
@@ -209,7 +211,7 @@ const DRAW = {
       const cat = (obs ? o.cat : snap(s, i).cat).toLowerCase();
       const m = L.marker([s.lat, s.lon], { pane: 'markerPane', title: `${s.he} ${s.id}`,
         icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="fm${obs ? ' ring' : ''}" style="color:var(--${cat})"><i></i><span>${s.id}</span></div>` }) });
-      m.on('click', e => { L.DomEvent.stop(e); actions.openPoint(s.lat, s.lon, k); });
+      m.on('click', e => { L.DomEvent.stop(e); actions.mapClick(s.lat, s.lon, k); });
       m.addTo(group('fields'));
     });
   },
@@ -218,6 +220,7 @@ const DRAW = {
 // Redraws every layer that is on.
 export function drawLayers() {
   for (const id in groups) groups[id].clearLayers();
+  if (!(st.grid && st.on.has('wind') && st.opt.wind === 'flow')) stopFlow();
   if (!st.grid) return;
   const i = st.idx, a = st.alt;
   const order = [...IMG_ORDER, 'ts', 'isob', 'frz', 'sigmet', 'types', 'wind', 'fields'];

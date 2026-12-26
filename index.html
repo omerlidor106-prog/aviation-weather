@@ -18,15 +18,21 @@
 <body>
 <div id="map" aria-label="מפת מזג האוויר. לחיצה על נקודה פותחת את השמיים מעליה."></div>
 
+<div id="scene" hidden>
+  <canvas id="scenecv" aria-label="תצוגת תלת־ממד של העננים מעל ישראל"></canvas>
+  <div id="slabels"></div>
+</div>
+<section class="pane scenebar" id="scenebar" aria-label="תלת־ממד"></section>
+
 <header class="pane brand">
   <div>
     <h1>מזג אוויר לטיסה</h1>
     <div class="fresh" id="meta">טוען…</div>
   </div>
   <div class="mbtns">
-    <button type="button" id="mBoard" aria-label="טבלת שדות"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 10h18M3 14.5h18M9 5v14" stroke="currentColor" stroke-width="1.3"/></svg></button>
-    <button type="button" id="mEvents" aria-label="אזהרות ותופעות"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 10v4.5M12 17v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-    <button type="button" id="mInfo" aria-label="מידע"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5.5M12 7.5v.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+    <button type="button" id="mBrief" aria-label="תדריך"></button>
+    <button type="button" id="mRoute" aria-label="נתיב טיסה"></button>
+    <button type="button" id="mMore" aria-label="כלים נוספים"></button>
   </div>
 </header>
 

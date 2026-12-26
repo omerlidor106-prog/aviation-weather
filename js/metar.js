@@ -1,4 +1,4 @@
-// Real reports: fetching (from the obs-data branch, or aviationweather.gov directly)
+// Real reports: fetching (the obs-data branch plus the newest METARs from an open service)
 // and a METAR decoder that gives the same fields as the model analysis.
 import { API, STATIONS } from './config.js';
 import { getJSON } from './data.js';
@@ -7,7 +7,7 @@ import { flightCat } from './analysis.js';
 const SM = 1609.34; // metres per statute mile
 
 // Day/hour/minute "DDHHMMZ" -> unix seconds, choosing the month that puts it closest to now.
-function obsTime(dd, hh, mm) {
+export function obsTime(dd, hh, mm) {
   const now = new Date();
   let best = null;
   for (const dm of [-1, 0, 1]) {
@@ -45,7 +45,7 @@ export function parseMetar(raw) {
 }
 
 // TAF decoded only enough to show it with one line per change group.
-export const tafLines = raw => raw.replace(/\s+(?=(?:TEMPO|BECMG|PROB\d{2}|FM\d{6})\b)/g, '\n').split('\n');
+export const tafLines = raw => raw.replace(/\s+(?=(?:TEMPO|BECMG|PROB\d{2}|FM\d{6})\b)/g, '\n').replace(/(PROB\d{2})\n/g, '$1 ').split('\n');
 
 const decorate = (stations) => {
   for (const id in stations) {
@@ -57,25 +57,38 @@ const decorate = (stations) => {
   return stations;
 };
 
-// Returns { source, fetched, stations: { ICAO: { metars, latest, taf } }, sigmets } or throws.
+// Adds fresher raw reports ([{ id, raw, t }]) to the stations of the published file. Pure.
+export function mergeReports(stations, fresh) {
+  for (const { id, raw, t } of fresh) {
+    if (!raw) continue;
+    const s = stations[id] = stations[id] || { metars: [] };
+    s.metars = s.metars || [];
+    const tm = t ?? parseMetar(raw).time;
+    if (!s.metars.some(m => (m.t ?? parseMetar(m.raw).time) === tm)) s.metars.push({ raw, t: tm });
+  }
+  return stations;
+}
+
+const known = new Set(STATIONS.map(s => s.id));
+const fetchFresh = async () => {
+  const j = await getJSON(API.iem, { cache: 'no-store', signal: AbortSignal.timeout?.(12000) });
+  return (j.data || []).filter(d => d.raw && known.has(d.station)).map(d => ({ id: d.station, raw: d.raw, t: Math.floor(Date.parse(d.utc_valid) / 1000) || null }));
+};
+
+// Two sources together: the file published by the scheduled GitHub job (reports, TAF, SIGMET;
+// it may be hours old) and the newest METARs read directly by the browser.
+// Returns { fetched, newest, live, stations: { ICAO: { metars, latest, taf } }, sigmets, sigmetOK } or throws.
+// fetched: when the TAF/SIGMET file was made. newest: time of the most recent METAR.
 export async function fetchObs() {
-  // 1. The copy published by the scheduled GitHub job (readable by browsers).
-  try {
-    const bust = Math.floor(Date.now() / 300000);
-    const j = await getJSON(`${API.obs}?v=${bust}`, { cache: 'no-store' });
-    if (j && j.stations) return { source: 'github', fetched: j.fetched, stations: decorate(j.stations), sigmets: j.sigmets || [], sigmetOK: !!j.sigmetOK };
-  } catch (e) { /* not published yet, or offline */ }
-  // 2. aviationweather.gov directly (works only if the browser allows it).
-  const ids = STATIONS.filter(s => s.id.startsWith('LL')).map(s => s.id).join(',');
-  const [m, t] = await Promise.all([
-    getJSON(`${API.metar}?ids=${ids}&format=json&hours=3`),
-    getJSON(`${API.taf}?ids=${ids}&format=json`).catch(() => []),
-  ]);
-  const stations = {};
-  const at = id => (stations[id] = stations[id] || { metars: [] });
-  (Array.isArray(m) ? m : []).forEach(o => { if (o && o.icaoId && o.rawOb) at(o.icaoId).metars.push({ raw: o.rawOb, t: o.obsTime }); });
-  (Array.isArray(t) ? t : []).forEach(o => { if (o && o.icaoId && o.rawTAF) at(o.icaoId).taf = o.rawTAF; });
-  return { source: 'direct', fetched: Math.floor(Date.now() / 1000), stations: decorate(stations), sigmets: [], sigmetOK: false };
+  const bust = Math.floor(Date.now() / 300000);
+  const [f, l] = await Promise.allSettled([getJSON(`${API.obs}?v=${bust}`, { cache: 'no-store' }), fetchFresh()]);
+  const file = f.status === 'fulfilled' && f.value?.stations ? f.value : null, fresh = l.status === 'fulfilled' ? l.value : [];
+  if (!file && !fresh.length) throw new Error('no reports');
+  const stations = decorate(mergeReports(file ? file.stations : {}, fresh));
+  const newest = Math.max(0, ...Object.values(stations).map(s => s.latest?.time || s.latest?.obsT || 0));
+  // SIGMET corners come as [lat, lon] pairs.
+  const sigmets = (file?.sigmets || []).map(s => ({ ...s, coords: (s.coords || []).map(c => Array.isArray(c) ? c : [c.lat, c.lon]) }));
+  return { source: file ? 'github' : 'live', live: fresh.length > 0, fetched: file?.fetched ?? null, newest, stations, sigmets, sigmetOK: !!file?.sigmetOK };
 }
 
 // Minutes since a report time.

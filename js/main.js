@@ -7,18 +7,22 @@ import { fetchForecast, fetchPoint, fetchModels } from './data.js';
 import { fetchGridFile, decodeGridJSON, fetchGridDirect } from './grid.js';
 import { fetchObs, ageTxt } from './metar.js';
 import { initMap, getMap, drawBase, fitView, lineRenderer } from './basemap.js';
-import { drawLayers } from './layers.js';
+import { drawLayers, LAYERS } from './layers.js';
 import { renderTools, renderLayers, renderTape } from './ui.js';
 import { buildTimeline, markTimeline, initTimeline } from './timeline.js';
 import { renderColumn } from './column.js';
 import { renderSheet, refreshSheet } from './sheets.js';
-import { toggleRoute, addPoint, renderRoute } from './route.js';
+import { toggleRoute, addPoint, renderRoute, openRoute } from './route.js';
+import { decodeView, syncAddress, startSync, linkNow, send } from './share.js';
 import { applyTheme, nextTheme } from './theme.js';
+import { ic } from './icons.js';
 import { marksRequested, initMarks } from './marks.js';
 
 const mobile = () => innerWidth <= 700;
-let pin = null;
+let pin = null, scene = null; // scene: the 3D module, loaded when first opened
+const linked = decodeView(location.hash, Object.keys(LAYERS)); // what a shared link asks for
 
+const NO_GRID = 'שכבות המפה לא נטענו (רשת התחזית לא זמינה). השדות והדיווחים עובדים.';
 function showStatus(m) { const s = $('status'); s.textContent = m; s.hidden = false; }
 function hideStatus() { $('status').hidden = true; }
 
@@ -29,6 +33,8 @@ function render() {
   renderColumn();
   refreshSheet();
   if (st.route) renderRoute();
+  if (st.scene) scene?.updateScene();
+  syncAddress();
 }
 
 function setIdx(i) {
@@ -46,6 +52,8 @@ function setAlt(a) {
   store.set('alt', b);
   renderLayers();
   drawLayers();
+  if (st.scene) scene?.updateScene();
+  syncAddress();
 }
 
 // ---------- the sky column at a point
@@ -64,6 +72,7 @@ async function openPoint(lat, lon, k = null, opts = {}) {
   showPin();
   if (opts.fly) getMap().flyTo([lat, lon], Math.max(getMap().getZoom(), 8.5), { duration: 0.6 });
   renderColumn();
+  syncAddress();
   if (mobile()) $('lsheet').classList.remove('open');
   const P = st.point;
   if (!P.s && st.loaded) {
@@ -84,7 +93,7 @@ async function openPoint(lat, lon, k = null, opts = {}) {
   }
 }
 
-function closePoint() { st.point = null; showPin(); renderColumn(); renderTools(); }
+function closePoint() { st.point = null; showPin(); renderColumn(); renderTools(); syncAddress(); }
 
 function showPin() {
   if (pin) { pin.remove(); pin = null; }
@@ -105,7 +114,7 @@ function closeOthers(keep) {
 
 async function cycleTheme() { nextTheme(); await themeNow(true); }
 async function themeNow(force = false) {
-  if (applyTheme() || force) { await drawBase(st.shown); drawLayers(); renderLayers(); renderTools(); showPin(); if (st.route) renderRoute(); if (st.point) renderColumn(); }
+  if (applyTheme() || force) { await drawBase(st.shown); drawLayers(); renderLayers(); renderTools(); showPin(); if (st.route) renderRoute(); if (st.point) renderColumn(); if (st.scene) scene?.updateScene(); }
 }
 
 function togglePlay() {
@@ -115,10 +124,39 @@ function togglePlay() {
   st.play = setInterval(() => { if (st.idx >= st.times.length - 1) { togglePlay(); return; } setIdx(st.idx + 1); }, PLAY_MS);
 }
 
+// ---------- 3D view and sharing
+let note = 0;
+function toast(m) { showStatus(m); clearTimeout(note); note = setTimeout(() => { hideStatus(); if (st.loaded && !st.grid) showStatus(NO_GRID); }, 3500); }
+
+async function toggleScene() {
+  const on = !st.scene;
+  if (on && !st.grid) { toast('התלת־ממד צריך את רשת התחזית, והיא לא נטענה.'); return; }
+  st.scene = on;
+  document.body.classList.toggle('in3d', on);
+  $('scene').hidden = !on;
+  if (on) {
+    if (st.route) actions.toggleRoute();
+    if (st.sheet) openSheet(null);
+    if (!scene) showStatus('בונה את התלת־ממד…');
+    try { scene = scene || await import('./scene3d.js'); await scene.openScene(); hideStatus(); }
+    catch (e) { console.warn('3d', e); st.scene = false; document.body.classList.remove('in3d'); $('scene').hidden = true; toast('המכשיר או הדפדפן הזה לא מציגים את התלת־ממד.'); }
+  }
+  renderTools();
+}
+
+async function share() {
+  if (st.sheet === 'more') openSheet(null);
+  const r = await send({ title: 'מזג אוויר לטיסה', url: linkNow() });
+  if (r !== 'shared') toast(r === 'copied' ? 'הקישור לתצוגה הזאת הועתק. אפשר להדביק אותו בהודעה.' : 'לא הצלחתי להעתיק. אפשר להעתיק את הכתובת משורת הכתובת של הדפדפן.');
+}
+
 Object.assign(actions, {
+  toggleScene, share,
+  // A tap on the map or on an airfield: a route point while the route tool is open.
+  mapClick: (lat, lon, k = null) => { if (st.route) { addPoint(lat, lon); syncAddress(); } else openPoint(lat, lon, k); },
   setIdx, setAlt, render, openPoint, closePoint, openSheet, closeOthers, cycleTheme,
-  drawMap: drawLayers,
-  toggleRoute: () => { toggleRoute(); if (st.route) { st.point = null; showPin(); renderColumn(); openSheet(null); } renderTools(); },
+  drawMap: () => { drawLayers(); syncAddress(); },
+  toggleRoute: () => { if (!st.route && st.scene) toggleScene(); toggleRoute(); syncAddress(); if (st.route) { st.point = null; showPin(); renderColumn(); openSheet(null); } renderTools(); },
 });
 
 // ---------- loading
@@ -138,15 +176,17 @@ async function doLoad() {
     st.times = times; st.S = S; st.grid = grid; pointCache.clear();
     const ki = keep ? st.times.indexOf(keep) : -1;
     st.idx = ki >= 0 ? ki : 0;
+    if (!st.loaded && linked.t) st.idx = Math.max(0, st.times.indexOf(linked.t));
     st.loaded = true; st.updated = new Date();
     if (st.point && st.point.k != null) st.point.s = st.S[st.point.k];
     else if (st.point) { const p = st.point; openPoint(p.lat, p.lon); }
     hideStatus();
-    if (!grid) showStatus('שכבות המפה לא נטענו (רשת התחזית לא זמינה). השדות והדיווחים עובדים.');
+    if (!grid) showStatus(NO_GRID);
     updateMeta();
     buildTimeline();
     await themeNow();
     render();
+    openLinked();
   } catch (e) {
     console.error(e);
     const blocked = /Failed to fetch|NetworkError|Load failed/i.test(e.message);
@@ -155,11 +195,20 @@ async function doLoad() {
   }
 }
 
+// Opens the point and route of a shared link, once.
+function openLinked() {
+  const { point: p, route: r } = linked;
+  linked.point = linked.route = null;
+  startSync();
+  if (r) openRoute(r).then(renderTools); // the route view and the point view share the same place
+  else if (p) openPoint(p.lat, p.lon, p.k);
+}
+
 function updateMeta(failed = false) {
   const parts = [];
   if (st.obs) {
-    const old = Date.now() / 1000 - (st.obs.fetched || 0) > 3600;
-    parts.push(`<span title="${old ? 'הדיווחים ישנים: הם לא מוצגים כמצב הנוכחי' : ''}"><i class="${old ? 'warn' : ''}"></i>דיווחים ${ageTxt(st.obs.fetched)}</span>`);
+    const old = Date.now() / 1000 - st.obs.newest > 5400;
+    parts.push(`<span title="${old ? 'הדיווחים ישנים: הם לא מוצגים כמצב הנוכחי' : ''}"><i class="${old ? 'warn' : ''}"></i>דיווחים ${ageTxt(st.obs.newest)}</span>`);
   }
   else if (st.obsErr) parts.push('<span><i class="warn"></i>דיווחים לא זמינים</span>');
   if (st.grid?.fetched) parts.push(`<span>תחזית מ-<span class="lat">${zh(Math.floor(st.grid.fetched / 3600) * 3600)}</span>${st.grid.source === 'direct' ? ' (רשת גסה)' : ''}</span>`);
@@ -168,7 +217,9 @@ function updateMeta(failed = false) {
   $('meta').innerHTML = parts.join('');
 }
 
+let obsAt = 0; // when the reports were last asked for
 async function loadObs() {
+  obsAt = Date.now();
   try { st.obs = await fetchObs(); st.obsErr = false; }
   catch (e) { st.obsErr = true; }
   updateMeta();
@@ -176,6 +227,8 @@ async function loadObs() {
 }
 
 // ---------- start
+if (linked.alt != null) st.alt = linked.alt;
+if (linked.layers) { st.on = new Set(linked.layers); Object.assign(st.opt, linked.opt); }
 applyTheme();
 const map = initMap();
 if (!map) showStatus('ספריית המפה לא נטענה.');
@@ -183,8 +236,7 @@ else {
   fitView(mobile() ? { paddingTopLeft: [10, 60], paddingBottomRight: [10, 170] } : { paddingTopLeft: [30, 70], paddingBottomRight: [300, 110] });
   drawBase(st.shown);
   map.on('click', e => {
-    if (st.route) { addPoint(e.latlng.lat, e.latlng.lng); return; }
-    openPoint(e.latlng.lat, e.latlng.lng);
+    actions.mapClick(e.latlng.lat, e.latlng.lng);
   });
   map.on('zoomend', () => { if (st.loaded) drawLayers(); });
 }
@@ -196,9 +248,10 @@ $('prev').onclick = () => setIdx(st.idx - 1);
 $('next').onclick = () => setIdx(st.idx + 1);
 $('nowb').onclick = () => setIdx(0);
 $('play').onclick = togglePlay;
-$('mBoard').onclick = () => openSheet(st.sheet === 'board' ? null : 'board');
-$('mEvents').onclick = () => openSheet(st.sheet === 'events' ? null : 'events');
-$('mInfo').onclick = () => openSheet(st.sheet === 'info' ? null : 'info');
+$('mBrief').onclick = () => openSheet(st.sheet === 'brief' ? null : 'brief');
+$('mRoute').onclick = () => actions.toggleRoute();
+$('mMore').onclick = () => openSheet(st.sheet === 'more' ? null : 'more');
+[['mBrief', 'brief'], ['mRoute', 'route'], ['mMore', 'more']].forEach(([id, k]) => { $(id).innerHTML = ic(k); });
 
 document.addEventListener('keydown', e => {
   if (e.target.closest('input, select, textarea, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -209,7 +262,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'ArrowDown') setAlt(st.alt - 1);
   else if (k === ' ' && !e.target.closest('button, [role=button], [role=switch]')) togglePlay();
   else if (k === 'Home') setIdx(0);
-  else if (k === 'Escape') { if (st.point) closePoint(); else if (st.sheet) openSheet(null); else if (st.route) actions.toggleRoute(); else $('lsheet').classList.remove('open'); }
+  else if (k === 'Escape') { if (st.point) closePoint(); else if (st.sheet) openSheet(null); else if (st.route) actions.toggleRoute(); else if (st.scene) toggleScene(); else $('lsheet').classList.remove('open'); }
   else return;
   e.preventDefault();
 });
@@ -223,7 +276,7 @@ setInterval(() => { updateMeta(); themeNow(); }, 60 * 1000);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   if (st.updated && Date.now() - st.updated.getTime() >= REFRESH_MS) load();
-  if (!st.obs || Date.now() / 1000 - (st.obs.fetched || 0) >= OBS_REFRESH_MS / 1000) loadObs();
+  if (Date.now() - obsAt >= OBS_REFRESH_MS) loadObs();
   themeNow();
 });
 

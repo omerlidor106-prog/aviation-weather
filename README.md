@@ -27,6 +27,11 @@ Live site: https://omerlidor106-prog.github.io/aviation-weather/
 - **Route tool**: click points; cross-section along the route at your altitude and airspeed with
   terrain, clouds, freezing level and icing, wind component, time in cloud and flight time
   (the hour advances with the flight).
+- **Route advice**: every departure hour in the next 48 hours rated, and cruise altitudes compared.
+- **Briefing**: a written Hebrew summary built from rules (no AI service), ready to send.
+- **When to fly**: every airfield by hour against the pilot's own minimums.
+- **3D view**: forecast clouds standing above the terrain (WebGL2, loaded on first use).
+- **Animated wind** and **shareable links** (hour, altitude, layers, point, route).
 - **Side sheets**: airfield table, SIGMETs and significant weather in the next 24 hours, information.
 - Day and night colours follow the sun (or choose). Installable as an app; weather is never cached.
 
@@ -37,7 +42,9 @@ Live site: https://omerlidor106-prog.github.io/aviation-weather/
   missing, the browser fetches a coarser grid itself. Points and airfields are fetched directly.
 - Dust: Open-Meteo Air Quality API (CAMS).
 - Observations: [aviationweather.gov](https://aviationweather.gov/) (METAR, TAF, SIGMET), published
-  every 15 minutes by `.github/workflows/obs.yml` as `obs.json` on the `obs-data` branch.
+  by `.github/workflows/obs.yml` as `obs.json` on the `obs-data` branch (scheduled every 15 minutes, but
+  GitHub often runs it only every few hours). The newest METARs are also read directly by the browser
+  from the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/).
 - Radar: [RainViewer](https://www.rainviewer.com/api.html), when available.
 - Map: Natural Earth (land, borders, lakes) and Mapzen/AWS Terrain Tiles (hillshade and the
   elevation grid for route profiles), prepared once and stored in `assets/`. Leaflet 1.9.4 in `vendor/`.

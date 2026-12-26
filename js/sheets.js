@@ -1,11 +1,18 @@
-// Side sheets opened from the toolbar: the airfield table, warnings and significant weather,
-// and information (sources, keys, disclaimer).
+// Side sheets opened from the toolbar: the briefing, when to fly, the airfield table, warnings and significant weather,
+// information (sources, keys, disclaimer), and the phone's menu of tools.
 import { st, actions } from './state.js';
 import { $ } from './util.js';
+import { ic } from './icons.js';
+import { renderBrief } from './briefsheet.js';
+import { renderFly } from './flysheet.js';
 import { renderBoard } from './board.js';
 import { renderEvents } from './events.js';
 
-const TITLES = { board: 'טבלת שדות', events: 'אזהרות ותופעות משמעותיות', info: 'על האתר' };
+const TITLES = { brief: 'תדריך', fly: 'מתי לטוס', more: 'כלים', board: 'טבלת שדות', events: 'אזהרות ותופעות משמעותיות', info: 'על האתר' };
+
+// Phone menu: [id, name, icon, what it does].
+const MORE = [['fly', 'מתי לטוס', 'fly', () => actions.openSheet('fly')], ['scene', 'תלת־ממד', 'cube', () => actions.toggleScene()], ['board', 'טבלת שדות', 'board', () => actions.openSheet('board')],
+  ['events', 'אזהרות', 'events', () => actions.openSheet('events')], ['share', 'שיתוף', 'share', () => actions.share()], ['theme', 'צבעי יום ולילה', 'theme', () => actions.cycleTheme()], ['info', 'מידע', 'info', () => actions.openSheet('info')]];
 
 const INFO = `
   <p class="disc-b">המידע מבוסס על מודלים ממוחשבים ועל דיווחים אוטומטיים. הוא לא תחליף לתדריך מטאורולוגי רשמי, ל-NOTAM ולשיקול הדעת של הטייס.</p>
@@ -13,13 +20,18 @@ const INFO = `
   <ul>
     <li>לחיצה בכל מקום במפה פותחת את "השמיים מעל הנקודה": שכבות העננים, רוח, ראות ותחזית ל-48 שעות.</li>
     <li>בצד ימין בוחרים שכבות. שכבות שמסומנות "בגובה" עוקבות אחרי סרגל הגובה.</li>
+    <li>ב"תדריך" יש סיכום כתוב של היממה הקרובה, ואפשר לשלוח אותו בהודעה.</li>
+    <li>ב"מתי לטוס" קובעים מינימום אישי ורואים אילו שעות עומדות בו בכל שדה.</li>
+    <li>ב"נתיב טיסה" לוחצים על המפה ומקבלים חתך, שעות יציאה מומלצות והשוואת גבהים.</li>
+    <li>ב"תלת־ממד" העננים עומדים מעל הקרקע בגובה החזוי שלהם. הגבהים מוגדלים כדי שיהיה אפשר לראות אותם.</li>
+    <li>כפתור השיתוף שולח קישור שפותח בדיוק את מה שרואים: שעה, גובה, שכבות ונתיב.</li>
     <li>מקלדת: חצים ימינה ושמאלה מחליפים שעה, חצים למעלה ולמטה מחליפים גובה, רווח מפעיל, Home חוזר לעכשיו, Esc סוגר.</li>
   </ul>
   <h4>מקורות</h4>
   <ul>
     <li>תחזית: Open-Meteo (CC BY 4.0), שילוב מודלים כמו ECMWF, GFS ו-ICON. רשת של 0.25° מתעדכנת ארבע פעמים ביום.</li>
     <li>אבק: CAMS דרך Open-Meteo.</li>
-    <li>דיווחי METAR ו-TAF ואזהרות SIGMET: aviationweather.gov, מתעדכנים כל רבע שעה.</li>
+    <li>דיווחי METAR ו-TAF ואזהרות SIGMET: aviationweather.gov, כמה פעמים ביום. דיווחי METAR נקראים גם ישירות מ-Iowa Environmental Mesonet, ולכן הם טריים יותר מה-TAF ומהאזהרות.</li>
     <li>מכ"ם: RainViewer, כשהשירות זמין.</li>
     <li>מפה: Natural Earth, נתוני גובה Mapzen (Terrarium). כיווני מסלולים: OurAirports.</li>
   </ul>
@@ -37,9 +49,12 @@ export function renderSheet() {
   if (!n) { el.innerHTML = ''; return; }
   const body = n === 'board' ? '<div class="tblwrap"><table id="boardtbl" class="board"></table></div><p class="unit">לחיצה על שורה פותחת את השדה במפה. "נצפה" = הדיווח האמיתי האחרון.</p>'
     : n === 'events' ? '<div id="sigmets"></div><h4>ב-24 השעות הקרובות, לפי המודל</h4><div class="chips2" id="chips"></div><div id="evlist"></div>'
+    : n === 'brief' ? '<div id="brief"></div>' : n === 'fly' ? '<div id="fly"></div>'
+    : n === 'more' ? `<div class="tiles">${MORE.map(([id, he, icon]) => `<button type="button" class="tile" data-m="${id}">${ic(icon)}${he}</button>`).join('')}</div>`
     : INFO;
   el.innerHTML = `<div class="hd"><h3>${TITLES[n]}</h3><button type="button" class="x" id="shx" aria-label="סגירה">×</button></div>${body}`;
   $('shx').onclick = () => actions.openSheet(null);
+  if (n === 'more') el.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => MORE.find(m => m[0] === b.dataset.m)[3](); });
   refreshSheet();
 }
 
@@ -48,4 +63,6 @@ export function refreshSheet() {
   if (!st.loaded) return;
   if (st.sheet === 'board') renderBoard();
   if (st.sheet === 'events') renderEvents();
+  if (st.sheet === 'brief') renderBrief();
+  if (st.sheet === 'fly') renderFly();
 }

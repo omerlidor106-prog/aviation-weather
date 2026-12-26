@@ -2,6 +2,7 @@
 // icing bands, freezing level, terrain, wind component, time in cloud and flight time.
 import { ROUTE, FT, THRESH } from './config.js';
 import { column, sample } from './grid.js';
+import { isConvective } from './analysis.js';
 
 const R_NM = 3440.065, rad = d => d * Math.PI / 180;
 export function distNm(a, b) {
@@ -24,11 +25,12 @@ function atFt(pts, ft, key) {
 }
 
 // R: { pts: [[lat, lon, name]], tas, alt }, g: grid, i0: start hour index, ground(lat, lon) -> m.
-export function routeProfile(R, g, i0, ground) {
+// n: number of samples (few are enough when only the totals matter).
+export function routeProfile(R, g, i0, ground, count = 0) {
   const legs = [0], samples = [], terrain = [];
   for (let k = 1; k < R.pts.length; k++) legs.push(legs[k - 1] + distNm(R.pts[k - 1], R.pts[k]));
-  const dist = legs[legs.length - 1], n = Math.max(60, Math.min(240, Math.round(dist / ROUTE.sampleNm)));
-  let minutes = 0, cloudMin = 0, windSum = 0, clear = Infinity, iceAt = '';
+  const dist = legs[legs.length - 1], n = count || Math.max(60, Math.min(240, Math.round(dist / ROUTE.sampleNm)));
+  let minutes = 0, cloudMin = 0, windSum = 0, clear = Infinity, iceAt = '', cbMin = 0, visMin = Infinity, missing = 0;
   const binFt = 250, top = Math.max(ROUTE.topFt, R.alt + 3000);
   for (let q = 0; q <= n; q++) {
     const d = dist * q / n;
@@ -63,12 +65,62 @@ export function routeProfile(R, g, i0, ground) {
       const seg = dist / n, gs = Math.max(30, R.tas + tail), m = seg / gs * 60;
       minutes += m; windSum += tail * m;
       if (inCloud) cloudMin += m;
+      if (!c.levels.some(L => !Number.isNaN(L.cc))) missing++;
+      const vis = sample(g, 'visibility', i, lat, lon);
+      if (!Number.isNaN(vis)) visMin = Math.min(visMin, vis);
       if (!iceAt && ice.some(([f0, f1]) => R.alt >= f0 && R.alt < f1)) iceAt = R.pts[k - 1][2] ? `אחרי ${R.pts[k - 1][2]}` : `ב-${Math.round(d)} nm`;
     }
-    const cb = c.levels.some(L => L.cc >= 80) && (g.data.cape ? sampleCape(g, i, lat, lon) >= 800 : false);
+    const cb = stormNear(g, i, lat, lon);
+    if (cb && q < n) cbMin++;
     samples.push({ d, bins, ice, frz: c.frzFt, cb });
   }
-  return { dist, legs, samples, terrain, minutes, cloudMin, windKt: minutes ? windSum / minutes : 0, clear, iceAt };
+  return { dist, legs, samples, terrain, minutes, cloudMin, windKt: minutes ? windSum / minutes : 0, clear, iceAt, cb: cbMin > 0, visMin, missing: missing / n };
 }
 
-const sampleCape = (g, i, lat, lon) => sample(g, 'cape', i, lat, lon);
+// A thunderstorm at any of the four grid points around a position (same rule as the map's CB areas).
+function stormNear(g, i, lat, lon) {
+  const { lat0, lon0, step, ny, nx } = g.G, y = Math.floor((lat - lat0) / step), x = Math.floor((lon - lon0) / step);
+  if (y < 0 || x < 0 || y > ny - 2 || x > nx - 2) return false;
+  const at = (k, q) => g.data[k]?.[i * g.N + q];
+  return [y * nx + x, y * nx + x + 1, (y + 1) * nx + x, (y + 1) * nx + x + 1].some(q => isConvective(at('weather_code', q), at('cape', q), at('precipitation', q)));
+}
+
+// Does the route (sampled) enter a polygon of [lat, lon] corners?
+export function crosses(pts, poly) {
+  const inside = (la, lo) => { let c = false; for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) { const [y1, x1] = poly[a], [y2, x2] = poly[b]; if ((y1 > la) !== (y2 > la) && lo < (x2 - x1) * (la - y1) / (y2 - y1) + x1) c = !c; } return c; };
+  for (let k = 1; k < pts.length; k++) for (let q = 0; q <= 60; q++) if (inside(pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * q / 60, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * q / 60)) return true;
+  return false;
+}
+
+// One word for a flight under visual rules at the planned altitude: 0 good, 1 marginal, 2 bad,
+// 3 no data; with the reasons.
+export function judge(P) {
+  if (P.missing > 0.3) return { lv: 3, why: ['אין תחזית לרוב הנתיב'] };
+  const why = [];
+  let lv = 0;
+  const hit = (l, t) => { lv = Math.max(lv, l); why.push(t); };
+  if (P.cb) hit(2, 'סופות רעמים בדרך');
+  if (P.iceAt) hit(2, 'קרח בגובה השיוט');
+  const share = P.minutes ? P.cloudMin / P.minutes : 0;
+  if (share > 0.25) hit(2, `${Math.round(P.cloudMin)} דק' בענן`); else if (P.cloudMin >= 1) hit(1, `${Math.max(1, Math.round(P.cloudMin))} דק' בענן`);
+  if (P.visMin < 5000) hit(2, `ראות עד ${(P.visMin / 1000).toFixed(1)} ק"מ`); else if (P.visMin < 8000) hit(1, `ראות עד ${(P.visMin / 1000).toFixed(1)} ק"מ`);
+  if (P.clear < 500) hit(2, 'קרוב מדי לקרקע'); else if (P.clear < 1000) hit(1, 'מרווח קטן מהקרקע');
+  return { lv, why };
+}
+
+// Every departure hour: [{ lv, why, minutes }].
+export const scanDepartures = (R, g, ground, count = 36) =>
+  Array.from({ length: g.n }, (_, i) => { const P = routeProfile(R, g, i, ground, count); return { ...judge(P), minutes: P.minutes }; });
+
+// Every cruise altitude at one hour, with the recommended one marked: the best rating, then the
+// least time in cloud, then the shortest flight.
+export function scanAltitudes(R, g, i0, ground, count = 36) {
+  const out = [];
+  for (let alt = 2000; alt <= Math.max(14000, R.alt); alt += 1000) {
+    const P = routeProfile({ ...R, alt }, g, i0, ground, count);
+    out.push({ alt, ...judge(P), minutes: P.minutes, windKt: P.windKt, cloudMin: P.cloudMin, ice: !!P.iceAt, clear: P.clear });
+  }
+  const best = out.filter(o => o.clear >= 500 && o.lv < 3).sort((a, b) => a.lv - b.lv || Math.round(a.cloudMin) - Math.round(b.cloudMin) || a.minutes - b.minutes)[0];
+  if (best) best.best = true;
+  return out;
+}

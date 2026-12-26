@@ -4,6 +4,7 @@ import { EVT, API } from './config.js';
 import { st, actions } from './state.js';
 import { $, esc, fDay, fHour, fLocal, zh, store } from './util.js';
 import { detectEvents } from './analysis.js';
+import { ageTxt } from './metar.js';
 
 // Local time window (and Zulu below it) for hours start..end inclusive.
 function timeLabel(i, end) {
@@ -23,7 +24,7 @@ function renderSigmets() {
   const now = Date.now() / 1000;
   const act = (st.obs.sigmets || []).filter(s => !s.to || s.to > now);
   if (!act.length) {
-    el.innerHTML = `<div class="sig none-sig">${st.obs.sigmetOK ? 'אין SIGMET פעיל ב-FIR תל אביב (LLLL).' : 'רשימת ה-SIGMET לא נטענה בעדכון האחרון.'}</div>`;
+    el.innerHTML = `<div class="sig none-sig">${st.obs.sigmetOK ? `לא היה SIGMET פעיל ב-FIR תל אביב (LLLL) בבדיקה האחרונה, ${ageTxt(st.obs.fetched)}. <a href="${API.sigmetPage}" target="_blank" rel="noopener">בדיקה עכשיו</a>` : 'רשימת ה-SIGMET לא נטענה בעדכון האחרון.'}</div>`;
     return;
   }
   el.innerHTML = act.map(s => `<div class="sig"><b>SIGMET · ${esc(HAZ[s.hazard] || s.hazard || '')}</b>

@@ -6,6 +6,7 @@ import { st, actions } from './state.js';
 import { $, esc, pad, fHour, fDay } from './util.js';
 import { snap, levelsAt, isConvective, visHe, windTxt, agreement } from './analysis.js';
 import { tafLines, ageTxt, ageMin } from './metar.js';
+import { reportHe, tafHe } from './plain.js';
 import { barb } from './layers.js';
 
 const COV = { FEW: 'מעט', SCT: 'מפוזר', BKN: 'שבור', OVC: 'מעונן' };
@@ -25,8 +26,8 @@ export function renderColumn() {
   // Real report and TAF.
   if (ob && (ob.latest || ob.taf)) {
     h += '<div class="obs">';
-    if (ob.latest) h += `<span class="k">נמדד ${esc(ageTxt(ob.latest.time || ob.latest.obsT))}</span><span class="code lat">${esc(ob.latest.raw)}</span>`;
-    if (ob.taf) h += `<span class="k">תחזית שדה</span><span class="code lat taf">${tafLines(ob.taf).map(esc).join('<br>')}</span>`;
+    if (ob.latest) h += `<span class="k">נמדד ${esc(ageTxt(ob.latest.time || ob.latest.obsT))}</span><span class="code lat">${esc(ob.latest.raw)}</span><span class="k">במילים</span><span>${esc(reportHe(ob.latest))}</span>`;
+    if (ob.taf) h += `<span class="k">תחזית שדה</span><span class="code lat taf">${tafLines(ob.taf).map(esc).join('<br>')}</span><span class="k">במילים</span><span class="tafhe">${tafHe(ob.taf).map(g => `<span><b>${esc(g.kind)}</b> <small>${esc(g.when)}</small> ${esc(g.txt)}</span>`).join('')}</span>`;
     h += '</div>';
   } else if (id && id.startsWith('LL')) h += `<div class="obs"><span class="k">דיווח</span><span class="sub">אין דיווח זמין לשדה הזה כרגע</span></div>`;
   // Key values.
