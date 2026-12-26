@@ -41,6 +41,12 @@ export function layersAt(s, i, lv = levelsAt(s, i)) {
     prev = l.agl;
   }
   if (cur) layers.push(cur);
+  // Cloud already at the lowest level, and that level is high (the map grid): halfway to the ground is
+  // a poor guess. The spread of temperature and dew point is closer to what airfields report.
+  if (layers.length && layers[0].p0 === lv[0].p && lv[0].agl > T.firstLevelM) {
+    const l = lclFt(s.h.temperature_2m?.[i], s.h.dew_point_2m?.[i]);
+    if (l != null) layers[0].base = Math.min(lv[0].agl, Math.max(60, l / FT));
+  }
   const wc = s.h.weather_code?.[i] ?? 0, cape = s.h.cape?.[i] ?? 0, pr = s.h.precipitation?.[i] ?? 0;
   const conv = isConvective(wc, cape, pr), tcu = !conv && isTowering(wc, cape, pr);
   let convDone = false;

@@ -142,7 +142,7 @@ export const MAP = { maxZoom: 11, minZoom: 6 };
 export const FT = 3.28084; // feet per metre
 
 export const THRESH = {
-  levelClearanceM: 20,             // ignore levels at or below station elevation + this
+  levelClearanceM: 20, firstLevelM: 300,             // ignore levels at or below station elevation + this
   oktaPct: 12.5,                   // cloud cover % per okta
   maxLayers: 4,
   ceilingOktas: 5,                 // BKN or more

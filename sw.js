@@ -1,7 +1,7 @@
 // Offline helper: the app's own files and the map library are fetched from the network first
 // and kept as a backup copy for offline use. Weather data and radar tiles are never cached here,
 // so the app never shows old weather as if it were new.
-const CACHE = 'avwx-v4';
+const CACHE = 'avwx-v5';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'icons/icon-192.png',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
   'assets/base.geojson', 'assets/terrain-night.jpg', 'assets/terrain-day.jpg', 'assets/elev.bin',

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeGridJSON, field, sample, column, stdHeightM, gridPoints, pointClouds } from '../js/grid.js';
 import { contours, upsample, isClosed, scallop, smooth } from '../js/contour.js';
+import { layersAt } from '../js/analysis.js';
 import { distNm, course, routeProfile } from '../js/routecalc.js';
 import { GRID_LEVELS, GRID_SURFACE } from '../js/config.js';
 
@@ -89,4 +90,11 @@ test('route: distance, course and profile', () => {
   assert.ok(P.minutes < P.dist / 100 * 60, 'faster than still air');
   assert.ok(P.cloudMin > 0, 'passes the 850 hPa cloud');
   assert.equal(P.legs.length, 2);
+});
+
+test('cloud at the lowest grid level takes its base from the dew point spread, not halfway to the ground', () => {
+  const s = { elev: 0, h: { geopotential_height_925hPa: [762], cloud_cover_925hPa: [80], temperature_925hPa: [12], temperature_2m: [20], dew_point_2m: [15] } };
+  assert.equal(layersAt(s, 0)[0].baseFt, 2000);
+  s.h.dew_point_2m = [2];
+  assert.equal(layersAt(s, 0)[0].baseFt, 2500, 'never above the cloudy level');
 });
