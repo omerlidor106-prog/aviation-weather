@@ -47,6 +47,8 @@ Live site: https://omerlidor106-prog.github.io/aviation-weather/
   by `.github/workflows/obs.yml` as `obs.json` on the `obs-data` branch (scheduled every 15 minutes, but
   GitHub often runs it only every few hours). The newest METARs are also read directly by the browser
   from the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/).
+- Accuracy archive: once a day `tools/archive-day.mjs` saves the forecast at four airfields and their METARs
+  on the `history-data` branch (`.github/workflows/archive.yml`).
 - Radar: [RainViewer](https://www.rainviewer.com/api.html), when available.
 - Map: Natural Earth (land, borders, lakes) and Mapzen/AWS Terrain Tiles (hillshade and the
   elevation grid for route profiles), prepared once and stored in `assets/`. Leaflet 1.9.4 in `vendor/`.

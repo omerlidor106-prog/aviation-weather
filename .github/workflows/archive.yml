@@ -1,0 +1,40 @@
+# Once a day: save the forecast at the airfields next to their real reports, on the history-data
+# branch. Unlike the other data branches this one only grows (one small commit a day, never replaced).
+name: Forecast archive
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: archive
+  cancel-in-progress: false
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get what is already saved
+        run: |
+          URL="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          # An unreachable server must stop the run, not look like an empty archive.
+          FOUND=$(git ls-remote --heads "$URL" history-data)
+          if [ -n "$FOUND" ]; then git clone -q --depth 1 -b history-data "$URL" pub
+          else git init -q -b history-data pub && git -C pub remote add origin "$URL"; fi
+          echo "ready=1" >> "$GITHUB_ENV"
+      - run: node tools/archive-day.mjs pub
+      - name: Publish to history-data
+        if: always() && env.ready == '1'
+        run: |
+          cd pub
+          git config user.name "archive-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Archive $(date -u +%Y-%m-%d)"
+          git push -q origin history-data

@@ -59,6 +59,9 @@ scheduled job) and Iowa Environmental Mesonet (newest METARs, read directly by t
 - Scheduled jobs: `tools/fetch-obs.mjs` + `.github/workflows/obs.yml` (every 15 min -> `obs.json` on
   `obs-data`), `tools/fetch-grid.mjs` + `.github/workflows/grid.yml` (4×/day -> `grid.json` on
   `grid-data`; uses the grid numbers from `js/config.js`).
+  `tools/archive-day.mjs` + `.github/workflows/archive.yml` (daily -> `forecast/YYYY-MM-DD.json` and
+  `reports/YYYY-MM.txt` on `history-data`, which only grows: never force-push or replace it). It is there to
+  measure accuracy and calibrate cloud base, ceiling and visibility once a few weeks are saved.
 - `classic/` — the previous layout, kept as is. `concepts/` — design concepts, not part of the app.
 - `docs/PARTS.md` — numbered screen parts in Hebrew, same numbers as `js/marks.js` (1–45 retired).
 - `tests/` — `npm test` files.
