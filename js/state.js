@@ -17,6 +17,8 @@ export const st = {
   sheet: null,    // open side sheet: 'brief' | 'fly' | 'board' | 'events' | 'info' | 'more' (phone) | null
   scene: false,   // the 3D view is open
   route: null,    // { pts: [[lat, lon, name]], tas, alt, alts (per leg), min (minutes past the hour) } while the route tool is open
+  track: null,    // the aircraft being followed (js/tracker.js): { mode, id, maxKt, T, reply, err }
+  pick: null,     // set while waiting for one tap on the map: called with (lat, lon) instead of opening the sky
   min: { ceil: PRESETS.vfr.ceil, vis: PRESETS.vfr.vis, wind: PRESETS.vfr.wind, gust: PRESETS.vfr.gust, xw: PRESETS.vfr.xw, night: false, ...store.get('min', {}) }, // personal minimums
   evOff: store.get('evOff', []),
   obs: null, obsErr: false,

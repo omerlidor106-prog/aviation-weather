@@ -13,6 +13,7 @@ export function initMap() {
   map.createPane('wx').style.zIndex = 300;     // weather images
   map.createPane('lines').style.zIndex = 420;  // borders, contours
   map.createPane('labels').style.zIndex = 640; // labels above markers
+  map.createPane('aircraft').style.zIndex = 650; // the followed aircraft, above every label
   baseR = L.svg({ pane: 'base' }); topR = L.svg({ pane: 'lines' });
   map.attributionControl.setPrefix('').addAttribution('Natural Earth · Mapzen terrain');
   return map;

@@ -7,11 +7,12 @@ import { renderBrief } from './briefsheet.js';
 import { renderFly } from './flysheet.js';
 import { renderBoard } from './board.js';
 import { renderEvents } from './events.js';
+import { openTrack } from './tracker.js';
 
-const TITLES = { brief: 'תדריך', fly: 'מתי לטוס', more: 'כלים', board: 'טבלת שדות', events: 'אזהרות ותופעות משמעותיות', info: 'על האתר' };
+const TITLES = { track: 'מעקב מטוס', brief: 'תדריך', fly: 'מתי לטוס', more: 'כלים', board: 'טבלת שדות', events: 'אזהרות ותופעות משמעותיות', info: 'על האתר' };
 
 // Phone menu: [id, name, icon, what it does].
-const MORE = [['guide', 'מדריך למשתמש', 'guide', () => actions.startTour()], ['fly', 'מתי לטוס', 'fly', () => actions.openSheet('fly')], ['scene', 'תלת־ממד', 'cube', () => actions.toggleScene()], ['board', 'טבלת שדות', 'board', () => actions.openSheet('board')],
+const MORE = [['track', 'מעקב מטוס', 'plane', () => actions.openSheet('track')], ['guide', 'מדריך למשתמש', 'guide', () => actions.startTour()], ['fly', 'מתי לטוס', 'fly', () => actions.openSheet('fly')], ['scene', 'תלת־ממד', 'cube', () => actions.toggleScene()], ['board', 'טבלת שדות', 'board', () => actions.openSheet('board')],
   ['events', 'אזהרות', 'events', () => actions.openSheet('events')], ['share', 'שיתוף', 'share', () => actions.share()], ['theme', 'צבעי יום ולילה', 'theme', () => actions.cycleTheme()], ['info', 'מידע', 'info', () => actions.openSheet('info')]];
 
 const INFO = `
@@ -24,6 +25,7 @@ const INFO = `
     <li>ב"תדריך" יש סיכום כתוב של היממה הקרובה, ואפשר לשלוח אותו בהודעה.</li>
     <li>ב"מתי לטוס" קובעים מינימום אישי ורואים אילו שעות עומדות בו בכל שדה.</li>
     <li>ב"נתיב טיסה" לוחצים על המפה קובעים שעות, גובה לכל קטע ומגבלות של המטוס, ומקבלים המלצה אם לטוס, חתך והשוואת גבהים.</li>
+    <li>ב"מעקב מטוס" רואים מטוס אחד על המפה ומה מזג האוויר סביבו: לפי הטלפון, לפי מיקום שמזינים ביד, או לפי רשת מעקב כשהיא מחוברת. זה להתמצאות בלבד, לא לניווט ולא לשמירת מרחק ממטוסים אחרים.</li>
     <li>ב"תלת־ממד" העננים עומדים מעל הקרקע בגובה החזוי שלהם. הגבהים מוגדלים כדי שיהיה אפשר לראות אותם.</li>
     <li>כפתור השיתוף שולח קישור שפותח בדיוק את מה שרואים: שעה, גובה, שכבות ונתיב.</li>
     <li>מקלדת: חצים ימינה ושמאלה מחליפים שעה, חצים למעלה ולמטה מחליפים גובה, רווח מפעיל, Home חוזר לעכשיו, Esc סוגר.</li>
@@ -50,13 +52,14 @@ export function renderSheet() {
   if (!n) { el.innerHTML = ''; return; }
   const body = n === 'board' ? '<div class="tblwrap"><table id="boardtbl" class="board"></table></div><p class="unit">לחיצה על שורה פותחת את השדה במפה. "נצפה" = הדיווח האמיתי האחרון.</p>'
     : n === 'events' ? '<div id="sigmets"></div><h4>ב-24 השעות הקרובות, לפי המודל</h4><div class="chips2" id="chips"></div><div id="evlist"></div>'
-    : n === 'brief' ? '<div id="brief"></div>' : n === 'fly' ? '<div id="fly"></div>'
+    : n === 'brief' ? '<div id="brief"></div>' : n === 'fly' ? '<div id="fly"></div>' : n === 'track' ? '<div id="track"></div>'
     : n === 'more' ? `<div class="tiles">${MORE.map(([id, he, icon]) => `<button type="button" class="tile" data-m="${id}">${ic(icon)}${he}</button>`).join('')}</div>`
     : INFO;
   el.innerHTML = `<div class="hd"><h3>${TITLES[n]}</h3><button type="button" class="x" id="shx" aria-label="סגירה">×</button></div>${body}`;
   $('shx').onclick = () => actions.openSheet(null);
   if (n === 'more') el.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => MORE.find(m => m[0] === b.dataset.m)[3](); });
   if (n === 'info') $('infoguide').onclick = () => actions.startTour();
+  if (n === 'track') openTrack();
   refreshSheet();
 }
 

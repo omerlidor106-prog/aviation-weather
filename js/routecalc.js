@@ -102,7 +102,7 @@ export function routeProfile(R, g, i0, ground, count = 0) {
 }
 
 // A thunderstorm at any of the four grid points around a position (same rule as the map's CB areas).
-function stormNear(g, i, lat, lon) {
+export function stormNear(g, i, lat, lon) {
   const { lat0, lon0, step, ny, nx } = g.G, y = Math.floor((lat - lat0) / step), x = Math.floor((lon - lon0) / step);
   if (y < 0 || x < 0 || y > ny - 2 || x > nx - 2) return false;
   const at = (k, q) => g.data[k]?.[i * g.N + q];

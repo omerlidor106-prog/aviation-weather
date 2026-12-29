@@ -132,6 +132,20 @@ export const API = {
   forecastDays: 3,
 };
 
+// Tracking one aircraft (js/aircraft.js, js/tracker.js). relay: address of the relay in relay/, empty
+// until it is set up (docs/RELAY.md); the tracking networks can not be read by a browser directly.
+export const TRACK = {
+  relay: '',
+  pollMs: 10000,               // how often to ask
+  lateS: 60, staleS: 300,      // position age: dimmed after the first, "no longer current" after the second
+  manualS: 1800,               // a position typed by hand asks for an update after this
+  maxKt: 250,                  // fastest the aircraft can go, unless the pilot types another speed
+  jumpFactor: 1.3, jumpNm: 1.5, // a jump: faster than maxKt x this, and at least this far off
+  estimateMaxS: 3 * 3600,      // an estimated position is not carried on for longer than this
+  trail: 400, keepS: 12 * 3600, // points kept behind the aircraft, and how long after a reload
+  aheadNm: 60,                 // how far ahead to look for storms
+};
+
 export const HOURS = 48;                  // length of the time slider
 export const REFRESH_MS = 60 * 60 * 1000; // forecast refresh
 export const OBS_REFRESH_MS = 5 * 60 * 1000; // real reports refresh

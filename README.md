@@ -32,6 +32,9 @@ Live site: https://omerlidor106-prog.github.io/aviation-weather/
 - **Briefing**: a written Hebrew summary built from rules (no AI service), ready to send.
 - **When to fly**: every airfield by hour against the pilot's own minimums.
 - **3D view**: forecast clouds standing above the terrain (WebGL2, loaded on first use).
+- **Aircraft tracking**: one aircraft with its trail and the weather around it, from this phone's GPS, a position
+  typed by hand, or a tracking network (needs the relay in `relay/`, see `docs/RELAY.md`); warns about old positions
+  and impossible jumps. For awareness only, not navigation or separation.
 - **User guide** on top of the real screen, step by step or by part.
 - **Animated wind** and **shareable links** (hour, altitude, layers, point, route).
 - **Side sheets**: airfield table, SIGMETs and significant weather in the next 24 hours, information.

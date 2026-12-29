@@ -15,6 +15,7 @@ export function renderTools() {
   $('tools').innerHTML =
     `<label class="search">${ic('search')}<input id="q" type="search" placeholder="חיפוש שדה או מקום" autocomplete="off" aria-label="חיפוש שדה או מקום"><div class="qres" id="qres" hidden></div></label><div class="vsep"></div>` +
     `<button class="tb${st.route ? ' on' : ''}" id="tRoute" type="button" title="נתיב טיסה">${ic('route')}<span>נתיב טיסה</span></button>` +
+    `<button class="tb${st.sheet === 'track' ? ' on' : ''}" id="tTrack" type="button" title="מעקב מטוס">${ic('plane')}<span>מעקב מטוס</span></button>` +
     `<button class="tb${st.sheet === 'brief' ? ' on' : ''}" id="tBrief" type="button" title="תדריך">${ic('brief')}<span>תדריך</span></button>` +
     `<button class="tb${st.sheet === 'fly' ? ' on' : ''}" id="tFly" type="button" title="מתי לטוס">${ic('fly')}<span>מתי לטוס</span></button>` +
     `<button class="tb${st.scene ? ' on' : ''}" id="tScene" type="button" title="תלת־ממד">${ic('cube')}<span>תלת־ממד</span></button><div class="vsep"></div>` +
@@ -25,6 +26,7 @@ export function renderTools() {
     `<button class="tb" id="tGuide" type="button" title="מדריך למשתמש">${ic('guide')}</button>` +
     `<button class="tb" id="tInfo" type="button" title="מידע ומקורות">${ic('info')}</button>`;
   $('tRoute').onclick = () => actions.toggleRoute();
+  $('tTrack').onclick = () => actions.openSheet(st.sheet === 'track' ? null : 'track');
   $('tBrief').onclick = () => actions.openSheet(st.sheet === 'brief' ? null : 'brief');
   $('tFly').onclick = () => actions.openSheet(st.sheet === 'fly' ? null : 'fly');
   $('tScene').onclick = () => actions.toggleScene();

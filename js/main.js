@@ -17,6 +17,7 @@ import { decodeView, syncAddress, startSync, linkNow, send } from './share.js';
 import { applyTheme, nextTheme } from './theme.js';
 import { ic } from './icons.js';
 import { startTour, tourOpen, offerTour } from './tour.js';
+import { resumeTrack, tick as trackTick } from './tracker.js';
 import { marksRequested, initMarks } from './marks.js';
 
 const mobile = () => innerWidth <= 700;
@@ -36,6 +37,7 @@ function render() {
   refreshSheet();
   if (st.route) renderRoute();
   if (st.scene) scene?.updateScene();
+  trackTick();
   syncAddress();
 }
 
@@ -106,7 +108,7 @@ function showPin() {
 function openSheet(n) {
   st.sheet = n;
   if (n) { st.point = null; showPin(); renderColumn(); $('lsheet').classList.remove('open'); }
-  renderSheet(); renderTools();
+  renderSheet(); renderTools(); trackTick();
 }
 
 function closeOthers(keep) {
@@ -116,7 +118,7 @@ function closeOthers(keep) {
 
 async function cycleTheme() { nextTheme(); await themeNow(true); }
 async function themeNow(force = false) {
-  if (applyTheme() || force) { await drawBase(st.shown); drawLayers(); renderLayers(); renderTools(); showPin(); if (st.route) renderRoute(); if (st.point) renderColumn(); if (st.scene) scene?.updateScene(); }
+  if (applyTheme() || force) { await drawBase(st.shown); drawLayers(); renderLayers(); renderTools(); showPin(); if (st.route) renderRoute(); trackTick(); if (st.point) renderColumn(); if (st.scene) scene?.updateScene(); }
 }
 
 function togglePlay() {
@@ -153,9 +155,9 @@ async function share() {
 }
 
 Object.assign(actions, {
-  toggleScene, share, startTour,
+  toggleScene, share, startTour, toast,
   // A tap on the map or on an airfield: a route point while the route tool is open.
-  mapClick: (lat, lon, k = null) => { if (st.route) { addPoint(lat, lon); syncAddress(); } else openPoint(lat, lon, k); },
+  mapClick: (lat, lon, k = null) => { if (st.pick) st.pick(lat, lon); else if (st.route) { addPoint(lat, lon); syncAddress(); } else openPoint(lat, lon, k); },
   setIdx, setAlt, render, renderLayers, openPoint, closePoint, openSheet, closeOthers, cycleTheme,
   drawMap: () => { drawLayers(); syncAddress(); },
   toggleRoute: () => { if (!st.route && st.scene) toggleScene(); toggleRoute(); syncAddress(); if (st.route) { st.point = null; showPin(); renderColumn(); openSheet(null); } renderTools(); },
@@ -189,6 +191,7 @@ async function doLoad() {
     await themeNow();
     render();
     openLinked();
+    resumeTrack();
     if (!linkedView && !marksRequested()) offerTour();
   } catch (e) {
     console.error(e);
@@ -266,7 +269,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'ArrowDown') setAlt(st.alt - 1);
   else if (k === ' ' && !e.target.closest('button, [role=button], [role=switch]')) togglePlay();
   else if (k === 'Home') setIdx(0);
-  else if (k === 'Escape') { if (st.point) closePoint(); else if (st.sheet) openSheet(null); else if (st.route) actions.toggleRoute(); else if (st.scene) toggleScene(); else $('lsheet').classList.remove('open'); }
+  else if (k === 'Escape') { if (st.pick) st.pick(null); else if (st.point) closePoint(); else if (st.sheet) openSheet(null); else if (st.route) actions.toggleRoute(); else if (st.scene) toggleScene(); else $('lsheet').classList.remove('open'); }
   else return;
   e.preventDefault();
 });

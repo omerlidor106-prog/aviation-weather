@@ -39,6 +39,10 @@ scheduled job) and Iowa Environmental Mesonet (newest METARs, read directly by t
 - `js/limits.js` — aircraft and pilot limits (`CRAFT` in config) against a computed route: `judge()`.
   `js/cloudareas.js` — which cloud a view shows at each grid point, patch outlines and label spots.
   Both tested in `tests/route-limits.test.mjs`.
+- `js/aircraft.js` — following one aircraft, pure and tested (`tests/aircraft.test.mjs`): reading network replies, position age,
+  jumps, estimated position, weather around it. `js/tracker.js` — its sheet, map drawing, sources (relay, phone,
+  manual, demo) and warning line. `relay/` — small server between the site and the tracking networks, not deployed
+  yet: `TRACK.relay` in config is empty until then (`docs/RELAY.md`). The registration never goes in the repo or a link.
 - `js/metar.js` — real reports (`obs.json` merged with the newest METARs) and METAR/TAF decoding.
 - `js/share.js` — the view in the address (`#t=…&a=…&l=…&p=…&r=…&ra=…&rm=…`), share sheet or clipboard.
 - `js/data.js` — Open-Meteo requests for airfields, a single point, and model comparison.

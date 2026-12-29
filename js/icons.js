@@ -20,6 +20,7 @@ export const ICON = {
   sig: '<path d="M4 6l16-1-2 13-13 1z" fill="none" stroke="var(--sig)" stroke-width="1.5" stroke-dasharray="3 2"/>',
   fields: '<circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.2"/>',
   cat: '<rect x="4" y="5" width="6" height="6" rx="1" fill="var(--vfr)"/><rect x="12" y="5" width="6" height="6" rx="1" fill="var(--mvfr)"/><rect x="4" y="13" width="6" height="6" rx="1" fill="var(--ifr)"/><rect x="12" y="13" width="6" height="6" rx="1" fill="var(--lifr)"/>',
+  plane: '<path d="M12 2.5c.9 0 1.4 1 1.4 2.4v4.3l7.1 4.3v2l-7.1-2.2v4.2l2.1 1.6v1.5L12 19.6l-3.5 1v-1.5l2.1-1.6v-4.2l-7.1 2.2v-2l7.1-4.3V4.9c0-1.4.5-2.4 1.4-2.4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   route: '<circle cx="5" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="19" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 17c6-1 3-9 10-10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2"/>',
   search: '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="1.5"/>',
   ruler: '<path d="M3 16 16 3l5 5L8 21z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2" stroke="currentColor" stroke-width="1.3"/>',
