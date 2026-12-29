@@ -72,17 +72,19 @@ async function openPoint(lat, lon, k = null, opts = {}) {
   const key = lat.toFixed(2) + ',' + lon.toFixed(2);
   st.point = { lat, lon, k, s: k != null ? st.S[k] || null : pointCache.get(key) || null, models: null };
   st.sheet = null;
+  if (opts.full != null) st.pointFull = opts.full;
   renderSheet(); renderTools();
   showPin();
   if (opts.fly) getMap().flyTo([lat, lon], Math.max(getMap().getZoom(), 8.5), { duration: 0.6 });
   renderColumn();
   syncAddress();
   if (mobile()) $('lsheet').classList.remove('open');
+  if (opts.fly) getMap().once('moveend', keepInSight); else keepInSight();
   const P = st.point;
   if (!P.s && st.loaded) {
     try { P.s = await fetchPoint(lat, lon, st.times); pointCache.set(key, P.s); }
     catch (e) { console.warn('point', e); P.error = true; }
-    if (st.point === P) renderColumn();
+    if (st.point === P) { renderColumn(); keepInSight(); }
   }
   if (st.loaded) {
     const mk = 'm' + key;
@@ -97,12 +99,20 @@ async function openPoint(lat, lon, k = null, opts = {}) {
   }
 }
 
-function closePoint() { st.point = null; showPin(); renderColumn(); renderTools(); syncAddress(); }
+// The pane must not cover the point it is about: if it does, the map slides just enough.
+function keepInSight() {
+  if (!st.point) return;
+  const map = getMap(), p = map.latLngToContainerPoint([st.point.lat, st.point.lon]), r = $('col').getBoundingClientRect(), top = mobile() ? 90 : 84;
+  if (mobile()) { if (p.y > r.top - 28 || p.y < top) map.panBy([0, p.y - (top + r.top) / 2]); }
+  else if (p.x < r.right + 24 && p.y > r.top - 24 && p.y < r.bottom + 24) map.panBy([p.x - r.right - 110, 0]);
+}
+
+function closePoint() { st.pointFull = false; st.point = null; showPin(); renderColumn(); renderTools(); syncAddress(); }
 
 function showPin() {
   if (pin) { pin.remove(); pin = null; }
-  if (!st.point || st.point.k != null) return;
-  pin = L.circleMarker([st.point.lat, st.point.lon], { renderer: lineRenderer(), radius: 6, color: getComputedStyle(document.documentElement).getPropertyValue('--sel'), weight: 2, fill: false, interactive: false }).addTo(getMap());
+  if (!st.point) return;
+  pin = L.circleMarker([st.point.lat, st.point.lon], { renderer: lineRenderer(), radius: st.point.k != null ? 14 : 8, color: getComputedStyle(document.documentElement).getPropertyValue('--sel'), weight: 2.5, fill: false, interactive: false }).addTo(getMap());
 }
 
 function openSheet(n) {
@@ -158,7 +168,7 @@ Object.assign(actions, {
   toggleScene, share, startTour, toast,
   // A tap on the map or on an airfield: a route point while the route tool is open.
   mapClick: (lat, lon, k = null) => { if (st.pick) st.pick(lat, lon); else if (st.route) { addPoint(lat, lon); syncAddress(); } else openPoint(lat, lon, k); },
-  setIdx, setAlt, render, renderLayers, openPoint, closePoint, openSheet, closeOthers, cycleTheme,
+  setIdx, setAlt, render, renderLayers, keepInSight, openPoint, closePoint, openSheet, closeOthers, cycleTheme,
   drawMap: () => { drawLayers(); syncAddress(); },
   toggleRoute: () => { if (!st.route && st.scene) toggleScene(); toggleRoute(); syncAddress(); if (st.route) { st.point = null; showPin(); renderColumn(); openSheet(null); } renderTools(); },
 });

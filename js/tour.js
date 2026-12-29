@@ -9,7 +9,7 @@ import { openRoute } from './route.js';
 const mobile = () => innerWidth <= 700;
 const sheet = n => () => { if (st.sheet !== n) actions.openSheet(n); };
 const phoneLayers = () => { if (mobile() && !$('lsheet').classList.contains('open')) $('chipAll')?.click(); };
-const point = () => { const k = STATIONS.findIndex(s => s.id === 'LLBG'); if (st.point?.k !== k) actions.openPoint(STATIONS[k].lat, STATIONS[k].lon, k); };
+const point = () => { const k = STATIONS.findIndex(s => s.id === 'LLBG'); if (st.point?.k !== k) actions.openPoint(STATIONS[k].lat, STATIONS[k].lon, k, { full: true }); };
 let demo = false; // the route on screen is only the guide's example
 async function route() {
   if (st.route?.pts.length > 1) return;
@@ -20,7 +20,7 @@ async function route() {
 
 // [part on a computer, part on a phone (or null: not there), title, text, what to open]
 const STEPS = [
-  ['#map', '#map', 'המפה', 'לחיצה על כל נקודה פותחת את השמיים שמעליה. אפשר לגרור ולהגדיל. עיגול כפול ליד שדה תעופה אומר שיש ממנו דיווח אמיתי מהשעה האחרונה.'],
+  ['#map', '#map', 'המפה', 'לחיצה על כל נקודה פותחת חלונית קטנה עם השמיים שמעליה, וכפתור בתוכה מציג את כל הפרטים. אפשר לגרור ולהגדיל. עיגול כפול ליד שדה תעופה אומר שיש ממנו דיווח אמיתי מהשעה האחרונה.'],
   ['#meta', '#meta', 'כמה המידע טרי', 'כאן רואים לפני כמה זמן הגיע הדיווח האחרון ומאיזו שעה התחזית. נקודה כתומה מסמנת דיווחים ישנים.'],
   ['#layers', '#lsheet', 'השכבות', 'כאן בוחרים מה לראות: עננים, סופות, רוח, קרח, ראות ועוד. כל מתג מוסיף שכבה למפה, ומתחתיו מופיעות האפשרויות שלה.', phoneLayers],
   ['.sub[data-sub=clouds]', '.sub[data-sub=clouds]', 'תצוגת העננים', 'בשורה הראשונה בוחרים אילו עננים להציג. בשורה השנייה בוחרים מה הצבע מראה: כמה שמיים מכוסים, או כמה נמוך הבסיס. עננים נמוכים מצוירים במילוי מלא, בינוניים בקווים וגבוהים בנקודות, ולכן רואים גם שתי שכבות זו מעל זו. התווית מפרטת כל שכבה: סוג, בסיס עד צמרות וכיסוי.', () => { if (!st.on.has('clouds')) { st.on.add('clouds'); actions.renderLayers(); actions.drawMap(); } phoneLayers(); }],

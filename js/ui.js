@@ -122,9 +122,11 @@ export function toggle(id, on = !st.on.has(id)) {
 // ---------- phone: chips and layer sheet
 const CHIP_IDS = ['clouds', 'wind', 'ts', 'precip', 'types', 'sigmet', 'fields', 'turb', 'ice', 'vis', 'temp'];
 export function renderChips() {
-  const ids = [...CHIP_IDS.filter(i => st.on.has(i)), ...CHIP_IDS.filter(i => !st.on.has(i))];
+  // Always in the same order, so a second tap in the same place undoes the first.
+  const old = [...$('lchips').querySelectorAll('[data-c]')];
+  if (old.length) { old.forEach(b => b.classList.toggle('on', st.on.has(b.dataset.c))); return; }
   $('lchips').innerHTML = `<button type="button" class="chip all" id="chipAll">${ic('layers')}כל השכבות</button>` +
-    ids.map(id => `<button type="button" class="chip ${st.on.has(id) ? 'on' : ''}" data-c="${id}">${ic(LAYERS[id].icon)}${LAYERS[id].he}</button>`).join('');
+    CHIP_IDS.map(id => `<button type="button" class="chip ${st.on.has(id) ? 'on' : ''}" data-c="${id}">${ic(LAYERS[id].icon)}${LAYERS[id].he}</button>`).join('');
   $('chipAll').onclick = () => { $('lsheet').classList.add('open'); renderLSheet(); actions.closeOthers('lsheet'); };
   $('lchips').querySelectorAll('[data-c]').forEach(b => { b.onclick = () => toggle(b.dataset.c); });
 }

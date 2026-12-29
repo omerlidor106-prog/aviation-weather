@@ -52,7 +52,7 @@ scheduled job) and Iowa Environmental Mesonet (newest METARs, read directly by t
 - Drawing: `js/basemap.js` (Leaflet panes, land, terrain, coast and borders above the weather, country and city names), `js/raster.js` (field ->
   smooth image), `js/layers.js` (layer list `LAYERS`/`GROUPS` and how each is drawn), `js/ui.js`
   (toolbar, search, layers panel, phone chips/sheet, altitude tape), `js/timeline.js` (time bar),
-  `js/column.js` (the sky above a point + 48-hour chart), `js/route.js` (route tool panel), `js/xsection.js` (its cross-section), `js/tour.js` (user guide: `STEPS`),
+  `js/column.js` (the sky above a point: opens small, `st.pointFull` shows all, with a 48-hour chart), `js/route.js` (route tool panel), `js/xsection.js` (its cross-section), `js/tour.js` (user guide: `STEPS`),
   `js/sheets.js` (side sheets), `js/briefsheet.js`, `js/flysheet.js`,
   `js/flow.js` (animated wind canvas), `js/scene3d.js` (3D view, plain WebGL2, loaded on first use), `js/board.js` (airfield table), `js/events.js` (SIGMET + events),
   `js/theme.js` (day/night by the sun), `js/icons.js`, `js/marks.js` (numbered parts), `js/util.js`.

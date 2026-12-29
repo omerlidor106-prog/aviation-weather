@@ -1,6 +1,7 @@
 // "The sky above a point": tap anywhere on the map (or an airfield) to open it. Shows the real
 // report and TAF at airfields, ceiling, visibility, wind, freezing level, every cloud layer
-// (type, cover, base and top) and a 48-hour height-time chart of the column.
+// (type, cover, base and top) and a 48-hour height-time chart of the column. It opens small, with the
+// main values and the layers only, so the map stays in view; a button shows the rest.
 import { FT, MODELS } from './config.js';
 import { st, actions } from './state.js';
 import { $, esc, pad, fHour, fDay } from './util.js';
@@ -15,16 +16,18 @@ const LY = f => Math.log1p(Math.max(0, f) / 1500) / Math.log1p(40000 / 1500) * 1
 
 export function renderColumn() {
   const el = $('col'), P = st.point;
-  el.classList.toggle('open', !!P);
+  const full = st.pointFull;
+  el.classList.toggle('open', !!P); el.classList.toggle('peek', !full);
   if (!P) { el.innerHTML = ''; return; }
   const s = P.s, i = st.idx;
   const title = P.k != null ? `השמיים מעל ${esc(st.S[P.k].he)} <span class="code sub">${esc(st.S[P.k].id)}</span>` : 'השמיים מעל הנקודה';
+  const more = `<button type="button" class="btn more" id="colMore" aria-expanded="${full}">${full ? 'תצוגה מצומצמת' : 'כל הפרטים'}</button>`;
   let h = `<div class="hd"><h3>${title}</h3><button type="button" class="x" id="colx" aria-label="סגירה">×</button></div>` +
     `<div class="loc"><span class="lat">${P.lat.toFixed(2)}°N ${P.lon.toFixed(2)}°E</span>${s ? ` · גובה הקרקע <span class="lat">${Math.round(s.elev * FT).toLocaleString('en')} ft</span>` : ''}</div>`;
   if (!s) { el.innerHTML = h + `<div class="loading">${P.error ? 'לא הצלחתי להביא תחזית לנקודה. נסו שוב.' : 'טוען תחזית מלאה לנקודה…'}</div>`; wire(); return; }
   const x = snap(s, i), id = P.k != null ? st.S[P.k].id : null, ob = id && st.obs?.stations?.[id];
   // Real report and TAF.
-  if (ob && (ob.latest || ob.taf)) {
+  if (!full) { /* only in the full pane */ } else if (ob && (ob.latest || ob.taf)) {
     h += '<div class="obs">';
     if (ob.latest) h += `<span class="k">נמדד ${esc(ageTxt(ob.latest.time || ob.latest.obsT))}</span><span class="code lat">${esc(ob.latest.raw)}</span><span class="k">במילים</span><span>${esc(reportHe(ob.latest))}</span>`;
     if (ob.taf) h += `<span class="k">תחזית שדה</span><span class="code lat taf">${tafLines(ob.taf).map(esc).join('<br>')}</span><span class="k">במילים</span><span class="tafhe">${tafHe(ob.taf).map(g => `<span><b>${esc(g.kind)}</b> <small>${esc(g.when)}</small> ${esc(g.txt)}</span>`).join('')}</span>`;
@@ -46,17 +49,20 @@ export function renderColumn() {
   if (obsNow) ob.latest.clouds.forEach(c => rows.push({ type: c.type || '', cov: c.cov, b: c.baseFt, t: null, src: 'נמדד בדיווח' }));
   x.L.forEach(l => rows.push({ type: l.type, cov: l.cov, b: l.baseFt, t: l.topFt, src: 'מודל' }));
   h += `<h4>שכבות עננים ב-${esc(fHour.format(new Date(st.times[i] * 1000)))}<span>בסיס – צמרות, רגל מעל הקרקע</span></h4>`;
-  h += rows.length ? `<table class="cl">${rows.map(l => `<tr><td><span class="ct${l.type === 'CB' || l.type === 'TCU' ? ' cb' : ''}">${esc(l.type || l.cov)}</span></td>
+  const shown = full ? rows : rows.slice(0, 3);
+  h += rows.length ? `<table class="cl">${shown.map(l => `<tr><td><span class="ct${l.type === 'CB' || l.type === 'TCU' ? ' cb' : ''}">${esc(l.type || l.cov)}</span></td>
       <td>${COV[l.cov] || esc(l.cov)}<div class="k">${l.src}</div></td>
       <td><span class="bar"><i style="left:${LY(l.b)}%;width:${l.t ? Math.max(2, LY(l.t) - LY(l.b)) : 2}%"></i></span></td>
       <td class="rng">${fmt(l.b)}${l.t ? ' – ' + fmt(l.t) : ''}</td></tr>`).join('')}</table>`
     : '<div class="none">אין שכבות עננים משמעותיות לפי המודל.</div>';
+  if (rows.length > shown.length) h += `<div class="none">ועוד ${rows.length - shown.length === 1 ? 'שכבה אחת' : `<span class="lat">${rows.length - shown.length}</span> שכבות`}</div>`;
   const extra = [];
   if (x.ice) extra.push(`<span style="color:var(--ice)">קרח אפשרי <b class="lat">${esc(x.ice)}</b></span>`);
   if (x.shear.turb) extra.push(`<span style="color:var(--turb)">מערבולות ${x.shear.turb.sev === 'SEV' ? 'חזקות' : 'בינוניות'}</span>`);
   if (x.shear.llws) extra.push(`<span>גזירת רוח נמוכה <b class="lat">${x.shear.llws.kt} kt</b></span>`);
   if (isConvective(x.wc, x.cape, x.pr)) extra.push(`<span style="color:var(--ts)">סופות רעמים, CAPE <b class="lat">${Math.round(x.cape ?? 0)}</b></span>`);
   if (extra.length) h += `<div class="flags">${extra.join('')}</div>`;
+  if (!full) { el.innerHTML = h + more; wire(); return; }
   // Model agreement (airfields and points alike, loaded on open).
   const m = P.models;
   if (m && m.data) {
@@ -65,12 +71,15 @@ export function renderColumn() {
   } else if (m && m.loading) h += '<div class="agree">משווה בין המודלים…</div>';
   h += `<h4>48 השעות הקרובות<span>גובה מול זמן, רגל מעל הקרקע</span></h4><svg class="mg" id="mg" viewBox="0 0 488 210" role="img" aria-label="עננים, מפלס האפס ורוח לאורך 48 שעות"></svg>
     <div class="mgl"><span><i></i>מפלס האפס</span><span><i class="y"></i>סופות רעמים</span><span>חצי רוח כל 6 שעות</span></div>`;
-  el.innerHTML = h;
+  el.innerHTML = h + more;
   meteogram(s);
   wire();
 }
 
-function wire() { $('colx').onclick = () => actions.closePoint(); }
+function wire() {
+  $('colx').onclick = () => actions.closePoint();
+  if ($('colMore')) $('colMore').onclick = () => { st.pointFull = !st.pointFull; renderColumn(); $('col').scrollTop = 0; $('colMore').focus({ preventScroll: true }); actions.keepInSight(); };
+}
 
 // Height-time chart of the column: cloud cover per level, freezing level, wind barbs, CB marks.
 function meteogram(s) {

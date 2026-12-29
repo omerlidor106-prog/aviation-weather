@@ -86,6 +86,7 @@ export const PARTS = [
   { n: 114, sel: '#tkbar', name: 'שורת המצב וההתראות של המעקב' },
   { n: 115, sel: '#tkman', name: 'הזנת מיקום ידני' },
   { n: 116, sel: '#ckey', name: 'מקרא העננים וכפתור הצבע שעל המפה' },
+  { n: 117, sel: '#colMore', name: 'כפתור כל הפרטים בחלונית השמיים מעל' },
 ];
 
 export const marksRequested = () => new URLSearchParams(location.search).has('marks');

@@ -13,6 +13,7 @@ export const st = {
   opacity: store.get('opacity', {}),    // per layer, 0.2..1
   theme: store.get('theme', 'auto'),    // auto | day | night (auto follows the sun)
   shown: 'night',                       // theme now on screen
+  pointFull: false, // the pane of the point shows everything, not only the main lines
   point: null,    // open sky column: { lat, lon, k (airfield index) or null, s (forecast), loading }
   sheet: null,    // open side sheet: 'brief' | 'fly' | 'board' | 'events' | 'info' | 'more' (phone) | null
   scene: false,   // the 3D view is open

@@ -141,6 +141,16 @@ body.routing .leaflet-container{cursor:crosshair}
 /* sky column, side sheet, route */
 .col,.sheet{left:14px;top:84px;width:500px;padding:14px 16px 12px;display:none;max-height:calc(100vh - 196px);overflow:auto;scrollbar-width:thin}
 .col.open,.sheet.open{display:block}
+.col.peek{width:340px;padding:10px 14px;max-height:none}
+.peek .loc{display:none}
+.peek .kv{gap:6px;padding:7px 0;margin-top:4px;border-top:0}
+.peek .kv div{font-size:11px}
+.peek .kv b{font-size:13px}
+.peek .kv b small{font-size:10px}
+.peek h4{margin:4px 0 2px}
+.peek .cl td{padding:3px 0}
+.peek .cl td:nth-child(2) .k,.peek .cl td:nth-child(3){display:none}
+.more{width:100%;margin-top:8px}
 .loc{font-size:12px;color:var(--ink2)}
 .obs{margin-top:10px;padding:8px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px}
 .obs .code{text-align:left;word-break:break-word}
@@ -351,7 +361,7 @@ body.in3d .layers,body.in3d .chips,body.in3d .tkbar{display:none}
 .cf-solid{background:rgba(var(--cloud),.8)}
 .cf-lines{background:repeating-linear-gradient(135deg,rgb(var(--cloud)) 0 2px,transparent 2px 5px)}
 .cf-dots{background:radial-gradient(rgb(var(--cloud)) 1.2px,transparent 1.4px) 0 0/4.5px 4.5px}
-body.in3d .ckey,body:has(.sheet.open,.col.open,.xs.open) .ckey{display:none}
+body.in3d .ckey,body:has(.sheet.open,.col.open:not(.peek),.xs.open) .ckey{display:none}
 .cl-lbl{display:inline-block;width:max-content;direction:ltr;font-size:10.5px;font-weight:500;white-space:nowrap;transform:translate(-50%,-50%);padding:0 3px;border-radius:3px;background:var(--surface)}
 .wp{font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;direction:ltr;transform:translate(8px,-18px);text-shadow:0 0 3px var(--sea),0 0 3px var(--sea)}
 .barb svg{display:block}
@@ -434,6 +444,10 @@ body.picking .leaflet-container{cursor:crosshair}
   .col,.sheet,.lsheet,.xs{left:0;right:0;top:auto;bottom:0;width:auto!important;border-radius:14px 14px 0 0;padding:8px 14px 16px;max-height:70vh;overflow:auto;z-index:1100}
   .col::before,.sheet::before,.lsheet::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px}
   .kv{grid-template-columns:repeat(2,1fr)}
+  .col.peek{left:10px;right:10px;bottom:112px;border-radius:10px;padding:8px 12px;z-index:1000}
+  .col.peek::before{display:none}
+  .peek .kv{grid-template-columns:repeat(4,1fr)}
+  body:has(.col.peek.open) .ckey{display:none}
   .xs{max-height:58vh}
   .xs .hint{padding:2px 0 6px}
   .rctl{gap:6px 10px}
@@ -445,7 +459,7 @@ body.picking .leaflet-container{cursor:crosshair}
   .tile.on{border-color:var(--sel);color:var(--ink);background:var(--surface2);font-weight:500}
   .lsheet .gh{padding:12px 0 4px}
   .lsheet .sub{margin:8px 0 0}
-  body:has(.pane.open) .tape,body:has(.pane.open) .chips{display:none}
+  body:has(.pane.open:not(.peek)) .tape,body:has(.pane.open) .chips{display:none}
   .cl td:nth-child(3){display:none}
   .ev{grid-template-columns:1fr}
   .ev .t{grid-row:auto}
@@ -460,3 +474,4 @@ body.picking .leaflet-container{cursor:crosshair}
 #marks-box .mb-hd{display:flex;align-items:center;gap:10px}
 #marks-box button{min-height:28px;padding:2px 10px;border:1px solid var(--line);background:none;border-radius:6px}
 #marks-box ol{max-height:50vh;overflow:auto;margin:8px 0 0;padding-inline-start:28px}
+@media (max-width:700px) and (max-height:760px){body:has(.col.peek.open) .tape{display:none}}
