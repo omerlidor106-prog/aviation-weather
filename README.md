@@ -10,8 +10,7 @@ Live site: https://omerlidor106-prog.github.io/aviation-weather/
 
 ## What it shows
 - **A full-screen map with layers** you switch on and off (right panel; chips and a sheet on phones):
-  - Sky: clouds at the selected altitude or low/mid/high/all, white or coloured by base or top height; every
-    patch outlined, with its base and top written on it.
+  - Sky: clouds at the selected altitude or low/mid/high/all, coloured by cover, base or top height.
   - Precipitation and storms: model precipitation, observed radar (RainViewer, current hour only),
     thunderstorm areas drawn as scalloped CB outlines with top/base.
   - Wind and temperature: wind barbs (or speed colours) at altitude, temperature with isotherms,
@@ -19,6 +18,8 @@ Live site: https://omerlidor106-prog.github.io/aviation-weather/
   - Hazards: turbulence (vertical wind shear) and icing at altitude, low-level wind shear,
     visibility and fog, dust, SIGMET polygons valid at the selected hour.
   - Aviation: airfields coloured by observed (or model) flight category, model flight-category field.
+- **Clouds**: low, middle and high layers have different fillings, so overlapping layers are both seen; coloured by
+  cover or by height of the base, with a key on the map; labels list every layer (type, base to top, cover).
 - **Altitude tape** (surface to FL340): layers marked "at altitude" follow it. Keys ↑/↓.
 - **Time bar**: 48 hours, worst category per hour, night bars, thunderstorm marks. Keys ←/→, space, Home.
 - **The sky above any point**: tap anywhere. Real METAR/TAF at airfields, ceiling, visibility,

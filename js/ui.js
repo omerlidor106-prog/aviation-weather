@@ -1,10 +1,10 @@
 // Controls around the map: toolbar and search, the layers panel (desktop), layer chips and the
 // layer sheet (phone), and the altitude tape.
-import { ALTS, STATIONS, PLACES } from './config.js';
+import { ALTS, STATIONS, PLACES, CLOUDMAP } from './config.js';
 import { st, actions, saveLayers } from './state.js';
 import { $, esc, cssVar, store } from './util.js';
 import { ic } from './icons.js';
-import { GROUPS, LAYERS, setOpacity, radarState, altHe } from './layers.js';
+import { GROUPS, LAYERS, FILLS, setOpacity, radarState, altHe } from './layers.js';
 import { SCALES } from './scales.js';
 
 const anyAlt = () => [...st.on].some(id => LAYERS[id]?.alt);
@@ -71,8 +71,9 @@ function legend(id) {
   if (L.opts) h += `<div class="seg" role="group">${L.opts.map(([v, t]) => `<button type="button" data-o="${v}" class="${(st.opt[id] || L.opts[0][0]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const colr = id === 'clouds' ? st.opt.cloudColor || 'cover' : '';
   if (L.colors) h += `<div class="seg" role="group" aria-label="צבע העננים">${L.colors.map(([v, t]) => `<button type="button" data-c2="${v}" class="${colr === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  if (colr === 'cover') h += `<div class="lg" style="background:linear-gradient(to left,rgba(${cssVar('--cloud')},.08),rgba(${cssVar('--cloud')},${Math.min(1, +cssVar('--cloudA') * 1.25)}))"></div><div class="lgl"><span>מעט</span><span>מפוזר</span><span>שבור</span><span>מעונן</span></div>`;
-  const sc = L.scale ? SCALES[L.scale] : id === 'wind' && st.opt.wind === 'color' ? SCALES.wspd : colr && colr !== 'cover' ? SCALES.height : null;
+  if (colr === 'cover') h += `<div class="lg">${CLOUDMAP.cover.map(([, , o]) => `<i style="background:rgba(${cssVar('--cloud')},${o})"></i>`).join('')}</div><div class="lgl">${CLOUDMAP.cover.map(([, he]) => `<span>${he}</span>`).join('')}</div>`;
+  if (colr) h += '<div class="unit">מילוי מלא: עננים נמוכים, עד 6,500 רגל. קווים: בינוניים. נקודות: גבוהים, מ-20,000 רגל.</div>';
+  const sc = L.scale ? SCALES[L.scale] : id === 'wind' && st.opt.wind === 'color' ? SCALES.wspd : colr === 'tops' ? SCALES.height : colr === 'base' ? SCALES.base : null;
   if (sc && sc.lg.length) h += `<div class="lg">${sc.lg.map(([c]) => `<i style="background:${c}"></i>`).join('')}</div><div class="lgl">${sc.lg.map(([, t]) => `<span class="lat">${t}</span>`).join('')}</div><div class="unit">${sc.unit}</div>`;
   if (L.note) h += `<div class="unit">${L.note}</div>`;
   if (id === 'radar') { const r = radarState(); if (r === 'error') h += '<div class="unit warn">שירות המכ"ם לא זמין כרגע</div>'; }
@@ -91,6 +92,7 @@ export function renderLayers() {
   renderChips();
   if ($('lsheet').classList.contains('open')) renderLSheet();
   renderTape();
+  renderKey();
 }
 
 function wireLayerControls(root) {
@@ -134,6 +136,18 @@ export function renderLSheet() {
   $('lsx').onclick = () => $('lsheet').classList.remove('open');
   $('lsheet').querySelectorAll('[data-t]').forEach(b => { b.onclick = () => toggle(b.dataset.t); });
   wireLayerControls($('lsheet'));
+}
+
+// ---------- the key of the clouds, on the map, with the button that changes what the colours mean
+export function renderKey() {
+  const el = $('ckey'), c = st.opt.cloudColor || 'cover', on = st.on.has('clouds');
+  el.hidden = !on;
+  if (!on) return;
+  const H = c === 'cover' ? CLOUDMAP.cover.map(([, he, o]) => [`rgba(${cssVar('--cloud')},${o})`, he]) : SCALES[c === 'tops' ? 'height' : 'base'].lg;
+  el.innerHTML = `<div class="seg" role="group" aria-label="מה הצבע של העננים מראה">${LAYERS.clouds.colors.slice(0, 2).map(([v, he]) => `<button type="button" data-ck="${v}" class="${c === v ? 'on' : ''}" aria-pressed="${c === v}">${he}</button>`).join('')}</div>
+    <div class="lg">${H.map(([col]) => `<i style="background:${col}"></i>`).join('')}</div><div class="lgl">${H.map(([, he]) => `<span>${he}</span>`).join('')}</div>
+    <div class="ckf">${['נמוכים', 'בינוניים', 'גבוהים'].map((he, k) => `<span><i class="cf-${FILLS[k]}"></i>${he}</span>`).join('')}</div>`;
+  el.querySelectorAll('[data-ck]').forEach(b => { b.onclick = () => { st.opt.cloudColor = b.dataset.ck; saveLayers(); renderLayers(); actions.drawMap(); }; });
 }
 
 // ---------- altitude tape

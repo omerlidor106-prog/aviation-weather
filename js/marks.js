@@ -72,7 +72,7 @@ export const PARTS = [
   { n: 102, sel: '.flow', name: 'רוח זורמת על המפה' },
   { n: 103, sel: '#col .tafhe', name: 'תחזית השדה במילים' },
   // נתיב: זמנים, גבהים ומגבלות; מדריך
-  { n: 104, sel: '#layers [data-c2]', name: 'צבע העננים (לבן, לפי בסיס, לפי צמרות)' },
+  { n: 104, sel: '#layers [data-c2]', name: 'צבע העננים (כיסוי, גובה בסיס, גובה צמרות)' },
   { n: 105, sel: '#xs .rctl', name: 'שעות, גובה ומהירות בנתיב' },
   { n: 106, sel: '#xs .legs', name: 'הזמן בכל נקודה והגובה בכל קטע' },
   { n: 107, sel: '#xs .verdict', name: 'ההמלצה אם לטוס' },
@@ -85,6 +85,7 @@ export const PARTS = [
   { n: 113, sel: '.ac', name: 'המטוס על המפה' },
   { n: 114, sel: '#tkbar', name: 'שורת המצב וההתראות של המעקב' },
   { n: 115, sel: '#tkman', name: 'הזנת מיקום ידני' },
+  { n: 116, sel: '#ckey', name: 'מקרא העננים וכפתור הצבע שעל המפה' },
 ];
 
 export const marksRequested = () => new URLSearchParams(location.search).has('marks');

@@ -70,6 +70,8 @@ export const PLACES = [
   ['אילת', 29.56, 34.95], ['טבריה', 32.79, 35.53], ['דימונה', 31.07, 35.03], ['מצפה רמון', 30.61, 34.80],
   ['נתניה', 32.33, 34.86], ['אשדוד', 31.80, 34.65], ['עכו', 32.93, 35.08], ['ים המלח', 31.50, 35.47],
 ];
+// Country names, large, so both sides of a border are clear.
+export const COUNTRIES = [['לבנון', 33.62, 35.75], ['סוריה', 33.2, 36.45], ['ירדן', 31.2, 36.25], ['מצרים', 30.2, 33.85], ['ישראל', 30.85, 34.62]];
 // City names shown on the map.
 export const CITIES = [['ירושלים', 31.78, 35.21], ['תל אביב', 32.08, 34.78], ['טבריה', 32.79, 35.53], ['דימונה', 31.07, 35.03], ['עמאן', 31.95, 35.93]];
 
@@ -96,7 +98,9 @@ export const CRAFT = [
 
 // Cloud areas on the map: cover (%) where a patch starts, how far from the chosen altitude a
 // cloud may be and still be the one shown, smallest patch (square degrees), labels per patch.
-export const CLOUDMAP = { minCover: 20, nearFt: 2500, minArea: 0.04, maxLabels: 8 };
+export const CLOUDMAP = { minCover: 20, nearFt: 2500, minArea: 0.04, maxLabels: 8,
+  cover: [[20, 'מעט', 0.2], [31, 'מפוזר', 0.36], [56, 'שבור', 0.55], [94, 'מעונן', 0.74]], // from %, name, strength
+};
 
 // Personal minimums: starting points the pilot edits ("when to fly"). ceil ft, vis m, wind/gust/xw kt.
 export const PRESETS = {

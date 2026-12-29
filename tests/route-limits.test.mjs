@@ -5,7 +5,7 @@ import { GRID_LEVELS, GRIDX } from '../js/config.js';
 import { makeGrid } from '../js/grid.js';
 import { routeProfile, scanAltitudes } from '../js/routecalc.js';
 import { judge, readLimits, check } from '../js/limits.js';
-import { pickCloud, cloudAreas, fillGaps } from '../js/cloudareas.js';
+import { pickCloud, cloudAreas, fillGaps, cloudStack, region, typicalRows } from '../js/cloudareas.js';
 import { cubic } from '../js/contour.js';
 import { encodeView, decodeView } from '../js/share.js';
 
@@ -84,6 +84,23 @@ test('every patch of cloud gets its own label, inside it', () => {
   assert.deepEqual(labels.map(l => l.b).sort(), [3000, 6000]); assert.ok(lines.length >= 2);
   const l = labels.find(x => x.b === 3000); assert.ok(l.lat > 30.2 && l.lat < 30.8 && l.lon > 34.2 && l.lon < 34.8); assert.equal(l.cov, 'BKN');
   assert.equal(cloudAreas(g, new Float32Array(144), picks.map(() => null)).labels.length, 0);
+});
+
+test('two layers over the same place are both kept, each in its own band', () => {
+  const L = [{ b: 2500, t: 4000, ok: 5, type: 'SC' }, { b: 12000, t: 15000, ok: 7, type: 'AS' }];
+  const a = cloudStack(L, 'all'); assert.deepEqual(a.bands.map(x => x?.type ?? null), ['SC', 'AS', null]); assert.deepEqual(a.rows.map(r => r.band), [0, 1]);
+  const h = cloudStack(L, 'alt', 14000); assert.equal(h.bands[0], null); assert.equal(h.bands[1].b, 12000); assert.deepEqual(h.rows.map(r => r.off), [true, false]);
+  assert.deepEqual(cloudStack(L, 'low').rows.map(r => r.type), ['SC']); assert.deepEqual(cloudStack([], 'all').rows, []);
+  const T = typicalRows([a.rows, a.rows, a.rows.slice(0, 1)]); assert.deepEqual(T.map(r => [r.type, r.cov]), [['SC', 'BKN'], ['AS', 'BKN']]);
+  assert.equal(typicalRows([a.rows, a.rows.slice(0, 1), a.rows.slice(0, 1)]).length, 1, 'a layer in a third of the points is left out');
+});
+
+test('areas are closed, also at the edge of the map, and meet both conditions', () => {
+  const g = { lat0: 30, lon0: 34, step: 0.25, ny: 5, nx: 5 }, ramp = cubic(Float32Array.from({ length: 25 }, (_, q) => (q % 5) * 25), 5, 5, 4), up = cubic(Float32Array.from({ length: 25 }, (_, q) => Math.floor(q / 5) * 1000), 5, 5, 4);
+  const [c, ...more] = region(g, [{ u: ramp, lo: 50 }, { u: up, lo: 1000, hi: 3000, scale: 50 }]);
+  assert.equal(more.length, 0); assert.deepEqual(c[0], c[c.length - 1]);
+  assert.ok(c.every(([la, lo]) => lo > 34.45 && la > 30.2 && la < 30.8));
+  assert.equal(region(g, [{ u: ramp, lo: 200 }]).length, 0);
 });
 
 test('gaps fill from neighbours and smooth curves stay in range', () => {

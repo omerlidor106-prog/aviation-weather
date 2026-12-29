@@ -7,7 +7,7 @@ import { fetchForecast, fetchPoint, fetchModels } from './data.js';
 import { fetchGridFile, decodeGridJSON, fetchGridDirect } from './grid.js';
 import { fetchObs, ageTxt } from './metar.js';
 import { initMap, getMap, drawBase, fitView, lineRenderer } from './basemap.js';
-import { drawLayers, LAYERS } from './layers.js';
+import { drawLayers, redrawTypes, LAYERS } from './layers.js';
 import { renderTools, renderLayers, renderTape } from './ui.js';
 import { buildTimeline, markTimeline, initTimeline } from './timeline.js';
 import { renderColumn } from './column.js';
@@ -245,6 +245,7 @@ else {
     actions.mapClick(e.latlng.lat, e.latlng.lng);
   });
   map.on('zoomend', () => { if (st.loaded) drawLayers(); });
+  map.on('moveend', () => { if (st.loaded) redrawTypes(); });
 }
 renderTools();
 renderLayers();

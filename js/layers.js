@@ -1,13 +1,13 @@
 // The weather layers on the map: what each one is (name, icon, options, legend) and how it is
 // drawn from the forecast grid at the selected hour and altitude.
-import { ALTS, STATIONS, API, FT } from './config.js';
+import { ALTS, STATIONS, CITIES, COUNTRIES, CLOUDMAP, API, FT } from './config.js';
 import { st, actions } from './state.js';
 import { getMap, lineRenderer } from './basemap.js';
 import { field, gridPoints, pointClouds } from './grid.js';
-import { contours, upsample, scallop, smooth, chainLen } from './contour.js';
+import { contours, upsample, cubic, scallop, smooth, chainLen } from './contour.js';
 import { rasterImage } from './raster.js';
-import { SCALES, cloudScale, heightScale } from './scales.js';
-import { layersMsl, pickCloud, fillGaps, cloudAreas } from './cloudareas.js';
+import { SCALES } from './scales.js';
+import { layersMsl, cloudStack, region, fillGaps, cloudAreas } from './cloudareas.js';
 import { snap, isConvective } from './analysis.js';
 import { cssVar, esc, pad } from './util.js';
 import { ageMin } from './metar.js';
@@ -24,8 +24,8 @@ export const GROUPS = [
 // alt: follows the altitude tape. opts: choices shown under the row. scale: legend from scales.js.
 export const LAYERS = {
   clouds: { he: 'עננים', icon: 'cl', alt: true, fade: true, opts: [['alt', 'בגובה'], ['low', 'נמוכים'], ['mid', 'בינוניים'], ['high', 'גבוהים'], ['all', 'הכל']],
-    colors: [['cover', 'לבן'], ['base', 'לפי בסיס'], ['tops', 'לפי צמרות']] },
-  types: { he: 'גבהי העננים', icon: 'type', alt: true, note: 'קו סביב כל גוש ענן. בתוכו: כיסוי וסוג, צמרות ▲ ובסיס ▼, ברגל מעל פני הים' },
+    colors: [['cover', 'כיסוי'], ['base', 'גובה בסיס'], ['tops', 'גובה צמרות']] },
+  types: { he: 'גבהי העננים', icon: 'type', alt: true, note: 'שורה לכל שכבת ענן: סוג, בסיס עד צמרות ברגל מעל פני הים, וכיסוי. שכבות נמוכות למטה' },
   precip: { he: 'משקעים לפי המודל', icon: 'precip', scale: 'precip', fade: true },
   radar: { he: 'מכ"ם גשם, נצפה', icon: 'radar', fade: true, note: 'תמונת המכ"ם האחרונה, רק בשעה הנוכחית' },
   ts: { he: 'סופות רעמים', icon: 'ts', note: 'אזורי CB לפי המודל, צמרות/בסיס במאות רגל' },
@@ -44,7 +44,8 @@ export const LAYERS = {
 };
 
 // Drawing order of image layers (bottom first).
-const IMG_ORDER = ['cat', 'temp', 'dust', 'vis', 'clouds', 'precip', 'radar', 'turb', 'ice', 'llws'];
+const IMG_ORDER = ['cat', 'temp', 'dust', 'vis', 'precip', 'radar', 'turb', 'ice', 'llws'];
+const OVER = new Set(['precip', 'radar', 'turb', 'ice', 'llws']); // drawn above the clouds
 
 let groups = {}, radarMeta = null, radarErr = false;
 const group = id => groups[id] || (groups[id] = L.layerGroup().addTo(getMap()));
@@ -53,9 +54,9 @@ const label = (ll, html, cls, pane = 'labels') => L.marker(ll, { interactive: fa
 const opa = id => st.opacity[id] ?? 1;
 export const altHe = a => a === 0 ? 'ליד הקרקע' : `בגובה ${ALTS[a].he}${ALTS[a].ft < 18000 ? ' רגל' : ''}`;
 
-function image(id, values, f, second = null) {
-  const G = st.grid.G, im = rasterImage(values, G, f, 14, second);
-  L.imageOverlay(im.url, im.bounds, { pane: 'wx', interactive: false, opacity: opa(id), className: 'wx-img' }).addTo(group(id));
+function image(id, values, f) {
+  const G = st.grid.G, im = rasterImage(values, G, f, 14);
+  L.imageOverlay(im.url, im.bounds, { pane: OVER.has(id) ? 'wx2' : 'wx', interactive: false, opacity: opa(id), className: 'wx-img' }).addTo(group(id));
 }
 
 // Contour lines of a field with a label on each long line.
@@ -95,41 +96,90 @@ export function barb(dir, kt, color, size = 40) {
   return `<svg width="${size}" height="${size}" viewBox="-20 -20 40 40" style="overflow:visible"><g transform="rotate(${Math.round(dir)})" stroke="${color}" stroke-width="1.25" stroke-linecap="round">${h}<circle r="1.5" fill="${color}" stroke="none"/></g></svg>`;
 }
 
-// What the clouds view shows now: cover (%) and the matching cloud at every grid point.
+// What the clouds view shows now: for each band (low, middle, high) its cover and heights at every grid
+// point, smoothed; and the total cover with the label rows. Kept until the hour or view changes.
+const UP = 6; // steps drawn inside one grid square
 function cloudView(i, a) {
-  const g = st.grid, view = st.opt.clouds || 'alt', key = `cloudview|${i}|${a}|${view}`;
+  const g = st.grid, G = g.G, view = st.opt.clouds || 'all', key = `cloudview|${i}|${a}|${view}`;
   if (g._f.has(key)) return g._f.get(key);
-  const raw = field(g, 'clouds', i, a, view === 'alt' ? '' : view), cover = Float32Array.from(raw, v => Number.isNaN(v) ? 0 : v);
-  // At ground level the cover shown is all low cloud.
-  const picks = gridPoints(g).map(s => pickCloud(layersMsl(s, i), view === 'alt' && a === 0 ? 'low' : view, ALTS[a].ft));
-  const v = { cover, picks };
+  // At ground level "at this altitude" means all low cloud.
+  const S = gridPoints(g).map(s => cloudStack(layersMsl(s, i), view === 'alt' && a === 0 ? 'low' : view, ALTS[a].ft)), at = view === 'alt' ? field(g, 'clouds', i, a, '') : null;
+  const pct = (s, q, k) => !s.bands[k] ? 0 : at ? (Number.isNaN(at[q]) ? 0 : at[q]) : s.bands[k].ok * 12.5;
+  const bands = [0, 1, 2].map(k => {
+    if (!S.some(s => s.bands[k])) return null;
+    const ft = p => cubic(fillGaps(S.map(s => s.bands[k] ? s.bands[k][p] : NaN), G.ny, G.nx), G.ny, G.nx, UP);
+    return { cover: cubic(Float32Array.from(S, (s, q) => pct(s, q, k)), G.ny, G.nx, UP), base: ft('b'), tops: ft('t') };
+  });
+  const cover = Float32Array.from(S, (s, q) => Math.max(...[0, 1, 2].map(k => pct(s, q, k)))), picks = S.map(s => { const p = s.bands.find(Boolean); return p ? { ...p, rows: s.rows } : null; });
+  const v = { bands, cover, picks };
   g._f.set(key, v);
   return v;
 }
+
+// Fillings: low cloud is solid, middle cloud is lines, high cloud is dots. The patterns live in one
+// hidden drawing on the page and are made when first needed.
+export const FILLS = ['solid', 'lines', 'dots'];
+function fillOf(band, color) {
+  if (!band) return color;
+  const id = `cf${band}-${color.replace(/[^0-9a-z]/gi, '_')}`;
+  if (!document.getElementById(id)) {
+    let d = document.getElementById('cfills');
+    if (!d) { document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="cfills"></defs></svg>'); d = document.getElementById('cfills'); }
+    d.insertAdjacentHTML('beforeend', band === 1 ? `<pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3.6" height="9" fill="${color}"/></pattern>`
+      : `<pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2.2" cy="2.2" r="1.7" fill="${color}"/><circle cx="6.7" cy="6.7" r="1.7" fill="${color}"/></pattern>`);
+  }
+  return `url(#${id})`;
+}
+const cloudInk = () => `rgb(${cssVar('--cloud')})`;
+let cloudR = null;
+const EDGE = [null, '7 5', '1.5 5']; // outline of each band
+const cloudEdges = (v, id) => v.bands.forEach((B, k) => B && contours(B.cover.v, B.cover.ny, B.cover.nx, { lat0: st.grid.G.lat0, lon0: st.grid.G.lon0, step: st.grid.G.step / UP }, CLOUDMAP.minCover).filter(c => chainLen(c) > 0.35)
+  .forEach(c => L.polyline(c, { renderer: cloudR || (cloudR = L.svg({ pane: 'clouds' })), color: cssVar('--cloudline'), weight: k ? 1.6 : 1.8, dashArray: EDGE[k], opacity: 0.95, interactive: false }).addTo(group(id))));
 // Rounded to what the model can tell: 100 ft low down, 500 ft above 5,000.
 const ftTxt = ft => ft >= 18000 ? 'FL' + pad(Math.round(ft / 1000) * 10, 3) : (ft < 5000 ? Math.round(ft / 100) * 100 : Math.round(ft / 500) * 500).toLocaleString('en');
+const COV = { FEW: 'מעט', SCT: 'מפוזר', BKN: 'שבור', OVC: 'מעונן' };
 const h3 = ft => pad(Math.round(ft / 100), 3);
 
+const sigmetsAt = i => { const t = st.times[i]; return (st.obs?.sigmets || []).filter(s => (!s.from || s.from <= t + 3599) && (!s.to || s.to > t) && s.coords && s.coords.length > 2); };
+const topOf = ll => ll.reduce((m, p) => p[0] > m[0] ? p : m, ll[0]); // northern corner, where its label stands
+
 const DRAW = {
+  // Every band is a set of closed areas: by cover in four steps, or by height in clear colours.
   clouds(i, a) {
-    const { cover, picks } = cloudView(i, a), color = st.opt.cloudColor || 'cover', G = st.grid.G;
-    if (color === 'cover') { image('clouds', cover, cloudScale(cssVar('--cloud').split(',').map(Number), +cssVar('--cloudA'))); return; }
-    if (!picks.some(Boolean)) return;
-    image('clouds', fillGaps(picks.map(p => p ? (color === 'tops' ? p.t : p.b) : NaN), G.ny, G.nx), heightScale, cover);
+    const v = cloudView(i, a), color = st.opt.cloudColor || 'cover', G = st.grid.G, C = CLOUDMAP.cover;
+    cloudR = cloudR || L.svg({ pane: 'clouds' });
+    getMap().getPane('clouds').style.opacity = opa('clouds');
+    const area = (conds, k, col, o) => { const rings = region(G, conds, UP); if (rings.length) L.polygon(rings, { renderer: cloudR, interactive: false, stroke: false, fill: true, fillColor: fillOf(k, col), fillOpacity: k ? Math.min(1, o * 1.45) : o, fillRule: 'evenodd' }).addTo(group('clouds')); };
+    v.bands.forEach((B, k) => {
+      if (!B) return;
+      if (color === 'cover') { C.forEach(([lo, , o], n) => area([{ u: B.cover, lo, hi: C[n + 1]?.[0] }], k, cloudInk(), o)); return; }
+      const F = color === 'tops' ? B.tops : B.base, H = SCALES[color === 'tops' ? 'height' : 'base'].lg;
+      H.forEach(([col, , lo], n) => [[C[0][0], C[2][0], 0.4], [C[2][0], undefined, 0.66]].forEach(([c0, c1, o]) => area([{ u: B.cover, lo: c0, hi: c1 }, { u: F, lo: n ? lo : -1e5, hi: H[n + 1]?.[2], scale: 50 }], k, col, o)));
+    });
+    cloudEdges(v, 'clouds');
   },
-  // Outline of every patch of cloud, with its heights written inside.
+  // The cloud layers over each patch, one row for each: type, base to top, cover. Placed inside what is
+  // seen of the map now, so this is drawn again after every move (redrawTypes).
   types(i, a) {
-    const { cover, picks } = cloudView(i, a), map = getMap(), z = map.getZoom();
-    const { lines: edge, labels } = cloudAreas(st.grid.G, cover, picks, 1.25 * Math.pow(2, 7.5 - Math.min(9.5, z))), ink = cssVar('--cloudline');
-    edge.forEach(c => L.polyline(c, { renderer: lineRenderer(), color: ink, weight: 1.2, opacity: 0.8, interactive: false }).addTo(group('types')));
+    const v = cloudView(i, a), map = getMap(), z = map.getZoom(), ink = cssVar('--cloudline'), color = st.opt.cloudColor || 'cover', wide = innerWidth > 700;
+    if (!st.on.has('clouds')) { getMap().getPane('clouds').style.opacity = 1; cloudEdges(v, 'types'); }
+    const { labels } = cloudAreas(st.grid.G, v.cover, v.picks, 1.25 * Math.pow(2, 7.5 - Math.min(9.5, z)));
+    const swatch = r => { const H = SCALES[color === 'tops' ? 'height' : 'base'].lg, c = color === 'cover' ? cloudInk() : H.reduce((x, h) => (color === 'tops' ? r.t : r.b) >= h[2] ? h[0] : x, H[0][0]); return `<svg class="cs" width="16" height="12"><rect x=".5" y=".5" width="15" height="11" rx="2" fill="${fillOf(r.band, c)}" stroke="${ink}"/></svg>`; };
     // A label that does not fit inside its patch stands beside it, tied to it with a line.
-    // Skip a label that would cover another one or an airfield name.
-    const taken = st.on.has('fields') ? STATIONS.filter(f => f.id.startsWith('LL')).map(f => { const p = map.latLngToLayerPoint([f.lat, f.lon]); return [p.x - 8, p.y - 9, p.x + 42, p.y + 9]; }) : [];
+    // Skip a label that would cover another one or the name of a country, a city or an airfield.
+    const box = (la, lo, l, t, r, b) => { const p = map.latLngToLayerPoint([la, lo]); return [p.x + l, p.y + t, p.x + r, p.y + b]; };
+    const taken = [...COUNTRIES.map(c => box(c[1], c[2], -32, -11, 32, 11)), ...CITIES.map(c => box(c[1], c[2], -26, -9, 26, 9)), ...(st.on.has('fields') ? STATIONS.filter(f => f.id.startsWith('LL')).map(f => box(f.lat, f.lon, -8, -9, 42, 9)) : [])];
+    if (st.on.has('sigmet')) for (const s of sigmetsAt(i)) { const n = topOf(s.coords); taken.push(box(n[0], n[1], -46, -40, 46, 2)); }
+    const o = map.containerPointToLayerPoint([0, 0]), size = map.getSize();
+    document.querySelectorAll('.pane,#tape,#lchips').forEach(e => { const r = e.getBoundingClientRect(); if (r.width) taken.push([o.x + r.left - 4, o.y + r.top - 4, o.x + r.right + 4, o.y + r.bottom + 4]); });
+    const seen = b => b[0] > o.x && b[1] > o.y && b[2] < o.x + size.x && b[3] < o.y + size.y;
     for (const l of labels) {
-      const p = map.latLngToLayerPoint([l.lat, l.lon]);
-      const q = map.latLngToLayerPoint([l.lat + l.r, l.lon]), R = p.y - q.y, side = Math.max(48, R + 42), up = Math.max(38, R + 32);
-      const out = [[-side, 0], [side, 0], [0, -up], [0, up], [-side, -up], [side, -up], [-side, up], [side, up]];
-      const spot = (R >= 30 ? [[0, 0], [0, -R / 3], [0, R / 3], ...out] : out).map(([dx, dy]) => [p.x + dx - 34, p.y + dy - 25, p.x + dx + 34, p.y + dy + 25, dx, dy]).find(b => !taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]));
+      const rows = l.rows.slice(0, 4).reverse();
+      if (!rows.length) continue;
+      const w = (wide ? 186 : 150) / 2, h = (rows.length * 18 + 8) / 2;
+      const p = map.latLngToLayerPoint([l.lat, l.lon]), q = map.latLngToLayerPoint([l.lat + l.r, l.lon]), R = p.y - q.y, side = Math.max(w + 14, R + w * 0.6), up = Math.max(h + 13, R + h * 0.6);
+      const out = [[0, -up], [0, up], [-side, 0], [side, 0], [-side, -up], [side, -up], [-side, up], [side, up]];
+      const spot = (R >= 30 ? [[0, 0], [0, -R / 3], [0, R / 3], [-R / 3, 0], [R / 3, 0], ...out] : out).map(([dx, dy]) => [p.x + dx - w, p.y + dy - h, p.x + dx + w, p.y + dy + h, dx, dy]).find(b => seen(b) && !taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]));
       if (!spot) continue;
       taken.push(spot);
       if (Math.abs(spot[4]) + Math.abs(spot[5]) > R / 2) {
@@ -137,7 +187,7 @@ const DRAW = {
         L.polyline([dot, map.layerPointToLatLng([p.x + spot[4], p.y + spot[5]])], { ...st1, weight: 1.4 }).addTo(group('types'));
         L.circleMarker(dot, { ...st1, radius: 3, weight: 0, fillColor: ink, fillOpacity: 1 }).addTo(group('types'));
       }
-      label([l.lat, l.lon], `<b>${l.n > 1 ? 'שכבות' : `${l.cov} ${l.type}`}</b><span>▲ ${ftTxt(l.t)}</span><span>▼ ${ftTxt(l.b)}</span>`, `ty-lbl${l.type === 'CB' || l.type === 'TCU' ? ' cb' : ''}`).addTo(group('types')).getElement().firstChild.style.margin = `${spot[5]}px 0 0 ${spot[4]}px`;
+      label([l.lat, l.lon], rows.map(r => `<div class="${r.off ? 'off' : ''}${r.type === 'CB' || r.type === 'TCU' ? ' cb' : ''}">${swatch(r)}<b>${r.type}</b><span>${ftTxt(r.b)}–${ftTxt(r.t)}</span>${wide ? `<i>${COV[r.cov]}</i>` : ''}</div>`).join(''), 'ty-lbl').addTo(group('types')).getElement().firstChild.style.cssText = `position:absolute;left:${spot[4]}px;top:${spot[5]}px`;
     }
   },
   precip(i) { image('precip', field(st.grid, 'precip', i), SCALES.precip.f); },
@@ -150,7 +200,7 @@ const DRAW = {
     }
     const f = (radarMeta.radar?.past || []).slice(-1)[0];
     if (!f) return;
-    L.tileLayer(`${radarMeta.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`, { pane: 'wx', opacity: 0.75 * opa('radar'), maxNativeZoom: 7, maxZoom: 11, attribution: 'RainViewer' }).addTo(group('radar'));
+    L.tileLayer(`${radarMeta.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`, { pane: 'wx2', opacity: 0.75 * opa('radar'), maxNativeZoom: 7, maxZoom: 11, attribution: 'RainViewer' }).addTo(group('radar'));
   },
   ts(i) {
     const G = st.grid.G, conv = field(st.grid, 'conv', i), cape = field(st.grid, 'cape', i);
@@ -204,11 +254,11 @@ const DRAW = {
   cat(i) { image('cat', field(st.grid, 'cat', i), SCALES.cat.f); },
   sigmet(i) {
     if (!st.obs) return;
-    const t = st.times[i], color = cssVar('--sig');
-    (st.obs.sigmets || []).filter(s => (!s.from || s.from <= t + 3599) && (!s.to || s.to > t) && s.coords && s.coords.length > 2).forEach(s => {
+    const color = cssVar('--sig');
+    sigmetsAt(i).forEach(s => {
       const ll = s.coords;
       L.polygon(ll, { renderer: lineRenderer(), color, weight: 1.6, dashArray: '7 5', fillColor: color, fillOpacity: 0.06, interactive: false }).addTo(group('sigmet'));
-      const n = ll.reduce((m, p) => p[0] > m[0] ? p : m, ll[0]);
+      const n = topOf(ll);
       const fl = `${s.base != null ? 'FL' + pad(s.base / 100, 3) : 'SFC'}–${s.top != null ? 'FL' + pad(s.top / 100, 3) : ''}`;
       label(n, `SIGMET ${esc(s.hazard || '')}<span>${fl}</span>`, 'sig-lbl').addTo(group('sigmet'));
     });
@@ -235,7 +285,7 @@ export function drawLayers() {
   if (!(st.grid && st.on.has('wind') && st.opt.wind === 'flow')) stopFlow();
   if (!st.grid) return;
   const i = st.idx, a = st.alt;
-  const order = [...IMG_ORDER, 'ts', 'isob', 'frz', 'sigmet', 'types', 'wind', 'fields'];
+  const order = [...IMG_ORDER, 'clouds', 'ts', 'isob', 'frz', 'sigmet', 'types', 'wind', 'fields'];
   for (const id of order) if (st.on.has(id) && DRAW[id]) {
     try { DRAW[id](i, a); } catch (e) { console.warn('layer', id, e); }
   }
@@ -243,8 +293,11 @@ export function drawLayers() {
   IMG_ORDER.forEach(id => groups[id]?.eachLayer(l => l.bringToFront && l.bringToFront()));
 }
 
+export function redrawTypes() { if (st.grid && st.on.has('types')) { group('types').clearLayers(); DRAW.types(st.idx, st.alt); } }
+
 // Opacity change without redrawing.
 export function setOpacity(id, v) {
+  if (id === 'clouds') { getMap().getPane('clouds').style.opacity = v; return; }
   groups[id]?.eachLayer(l => l.setOpacity && l.setOpacity(id === 'radar' ? 0.75 * v : v));
 }
 

@@ -37,7 +37,8 @@ scheduled job) and Iowa Environmental Mesonet (newest METARs, read directly by t
   windows), `js/brief.js` (the written briefing, rules only), `js/plain.js` (METAR/TAF in Hebrew),
   `js/volume.js` (cloud volume for 3D); `js/routecalc.js` also rates departures and altitudes.
 - `js/limits.js` — aircraft and pilot limits (`CRAFT` in config) against a computed route: `judge()`.
-  `js/cloudareas.js` — which cloud a view shows at each grid point, patch outlines and label spots.
+  `js/cloudareas.js` — which cloud layers a view shows at each grid point (`cloudStack`: low, middle, high, drawn solid,
+  lines, dots, so layers over the same place are both seen), closed areas (`region`), label spots and rows.
   Both tested in `tests/route-limits.test.mjs`.
 - `js/aircraft.js` — following one aircraft, pure and tested (`tests/aircraft.test.mjs`): reading network replies, position age,
   jumps, estimated position, weather around it. `js/tracker.js` — its sheet, map drawing, sources (relay, phone,
@@ -48,7 +49,7 @@ scheduled job) and Iowa Environmental Mesonet (newest METARs, read directly by t
 - `js/data.js` — Open-Meteo requests for airfields, a single point, and model comparison.
 - `js/state.js` — shared state `st` and the `actions` modules call on each other.
 - `js/main.js` — start-up, loading, selected hour/altitude, map clicks, keyboard, refresh; `render()`.
-- Drawing: `js/basemap.js` (Leaflet panes, land, terrain, borders, cities), `js/raster.js` (field ->
+- Drawing: `js/basemap.js` (Leaflet panes, land, terrain, coast and borders above the weather, country and city names), `js/raster.js` (field ->
   smooth image), `js/layers.js` (layer list `LAYERS`/`GROUPS` and how each is drawn), `js/ui.js`
   (toolbar, search, layers panel, phone chips/sheet, altitude tape), `js/timeline.js` (time bar),
   `js/column.js` (the sky above a point + 48-hour chart), `js/route.js` (route tool panel), `js/xsection.js` (its cross-section), `js/tour.js` (user guide: `STEPS`),

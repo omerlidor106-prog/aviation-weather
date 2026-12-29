@@ -32,6 +32,46 @@ export function pickCloud(L, view, altFt = 0) {
   return { b: Math.min(...S.map(l => l.b)), t: Math.max(...S.map(l => l.t)), ok: main.ok, type: (cb || main).type, n: S.length };
 }
 
+// Clouds are drawn by the height of their base: 0 low, 1 middle, 2 high. Each has its own filling, so
+// two layers over the same place are both seen.
+export const bandOf = l => l.b < THRESH.lowMaxFt ? 0 : l.b < THRESH.midMaxFt ? 1 : 2;
+
+// What to draw at one grid point: [low, middle, high], each null or { b, t, ok, type, n }, plus the
+// rows for the label (every separate layer, lowest first; `off`: not the layer at the chosen altitude).
+export function cloudStack(L, view, altFt = 0) {
+  const out = [null, null, null];
+  let rows;
+  if (view === 'alt') {
+    const p = pickCloud(L, 'alt', altFt);
+    if (p) out[bandOf(p)] = p;
+    rows = p ? L.map(l => ({ ...l, off: l.b !== p.b })) : [];
+  } else {
+    const at = ['low', 'mid', 'high'].indexOf(view);
+    if (at >= 0) out[at] = pickCloud(L, view);
+    else for (const k of [0, 1, 2]) out[k] = pickCloud(L.filter(l => bandOf(l) === k), 'all');
+    rows = at < 0 ? L : L.filter(l => out[at] && l.b >= out[at].b && l.t <= out[at].t);
+  }
+  return { bands: out, rows: rows.map(l => ({ ...l, band: bandOf(l) })) };
+}
+
+// Closed outlines of the places where every condition holds. conds: [{ u: smoothed field, lo, hi }].
+// Not smoothed again: neighbouring areas must share exactly the same edge, without gaps.
+export function region(G, conds, k = 4) {
+  const { ny, nx } = conds[0].u, f = new Float32Array(ny * nx).fill(Infinity);
+  for (const { u, lo, hi = Infinity, scale = 1 } of conds) for (let q = 0; q < f.length; q++) f[q] = Math.min(f[q], (u.v[q] - lo) / scale, (hi - u.v[q]) / scale);
+  return contours(f, ny, nx, { lat0: G.lat0, lon0: G.lon0, step: G.step / k }, 0, -1).filter(c => c.length > 3);
+}
+
+// Label rows of a group of grid points: layers found in at least half of them, typical values.
+export function typicalRows(lists) {
+  const by = {};
+  lists.forEach(rows => { const n = [0, 0, 0]; rows.forEach(r => { const key = `${r.band}${n[r.band]++}`; (by[key] = by[key] || []).push(r); }); });
+  return Object.keys(by).sort().filter(k => by[k].length * 2 >= lists.length).map(k => {
+    const a = by[k], b = median(a.map(r => r.b)), type = mode(a.map(r => r.type));
+    return { band: +k[0], b, t: Math.max(b + 500, median(a.map(r => r.t))), type, cov: covCode(Math.max(2, median(a.map(r => r.ok)))), off: a.filter(r => r.off).length * 2 > a.length };
+  });
+}
+
 // Fills missing values from their neighbours, so colours run to the edge of a patch.
 export function fillGaps(v, ny, nx) {
   let a = Float32Array.from(v);
@@ -106,10 +146,10 @@ export function cloudAreas(G, cover, picks, spacing = 1.2) {
         if (!s.m.length) continue;
       }
       const l = { lat: G.lat0 + s.j * step, lon: G.lon0 + s.i * step, r: s.r, b: median(s.m.map(x => x.p.b)), t: median(s.m.map(x => x.p.t)), type: mode(s.m.map(x => x.p.type)),
-        cov: covCode(Math.max(2, oktas(median(s.m.map(x => x.c))))), n: median(s.m.map(x => x.p.n)), size: sizes[id] };
+        cov: covCode(Math.max(2, oktas(median(s.m.map(x => x.c))))), n: median(s.m.map(x => x.p.n)), size: sizes[id], rows: typicalRows(s.m.map(x => x.p.rows || [])) };
       l.t = Math.max(l.t, l.b + 500);
       // A second label that says the same thing nearby adds nothing.
-      if (mine.some(o => Math.abs(o.b - l.b) <= 500 && Math.abs(o.t - l.t) <= 1000 && o.type === l.type && o.cov === l.cov && Math.hypot(o.lat - l.lat, o.lon - l.lon) < spacing * 1.8)) continue;
+      if (mine.some(o => Math.abs(o.b - l.b) <= 500 && Math.abs(o.t - l.t) <= 1000 && o.type === l.type && o.cov === l.cov && o.rows.map(r => r.band + r.type + r.cov).join() === l.rows.map(r => r.band + r.type + r.cov).join() && Math.hypot(o.lat - l.lat, o.lon - l.lon) < spacing * 1.8)) continue;
       mine.push(l);
     }
     labels.push(...mine);

@@ -9,7 +9,7 @@ export const st = {
   idx: 0,         // selected hour index
   alt: store.get('alt', 2),             // index into ALTS (altitude tape)
   on: new Set(store.get('layers', ['clouds', 'types', 'ts', 'wind', 'sigmet', 'fields'])),
-  opt: store.get('opt', { clouds: 'alt', wind: 'barb' }),
+  opt: store.get('opt', { clouds: 'all', wind: 'barb', cv: 2 }),
   opacity: store.get('opacity', {}),    // per layer, 0.2..1
   theme: store.get('theme', 'auto'),    // auto | day | night (auto follows the sun)
   shown: 'night',                       // theme now on screen
@@ -35,6 +35,8 @@ export function mergeOldLayers() {
   for (const id of ['tops', 'base']) if (st.on.delete(id)) { st.on.add('clouds'); st.opt.cloudColor = id; if (st.opt.clouds === 'alt') st.opt.clouds = 'all'; }
 }
 mergeOldLayers();
+// Once, for screens saved before clouds were drawn by layer: show all of them.
+if (st.opt.cv !== 2) { Object.assign(st.opt, { clouds: 'all', cloudColor: 'cover', cv: 2 }); saveLayers(); }
 
 // Filled in by main.js: setIdx(i), setAlt(a), render(), openPoint(lat, lon, k), openSheet(name), ...
 export const actions = {};
